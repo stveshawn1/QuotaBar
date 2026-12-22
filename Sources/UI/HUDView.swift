@@ -153,14 +153,14 @@ private struct StatusPillsCluster: View {
             if runningCount > 0 {
                 SingleStatusPill(
                     isRunning: true,
-                    text: compact ? "\(runningCount)" : "\(runningCount) 运行中",
+                    text: compact ? "\(runningCount)" : "\(runningCount) running",
                     highlighted: isHovered || isActivePopover
                 )
             }
             if unreadCount > 0 {
                 SingleStatusPill(
                     isRunning: false,
-                    text: compact ? "\(unreadCount)" : "\(unreadCount) 未读",
+                    text: compact ? "\(unreadCount)" : "\(unreadCount) unread",
                     highlighted: isHovered || isActivePopover
                 )
             }
@@ -237,7 +237,7 @@ struct TaskPopoverContentView: View {
                 Spacer()
 
                 if unreadInScope > 0 {
-                    Button("全部已读") {
+                    Button("Mark all read") {
                         store.markAllTasksRead(for: filterID)
                     }
                     .buttonStyle(.plain)
@@ -247,7 +247,7 @@ struct TaskPopoverContentView: View {
             }
 
             if items.isEmpty {
-                Text("暂无运行中或已完成未读任务")
+                Text("No active or unread tasks")
                     .font(.system(size: 10.5))
                     .foregroundStyle(.white.opacity(0.5))
                     .padding(.vertical, 4)
@@ -260,7 +260,7 @@ struct TaskPopoverContentView: View {
             }
         }
         .padding(11)
-        .frame(width: 288)
+        .frame(width: 306)
         .background(
             ZStack {
                 VisualEffectBackdrop(material: .hudWindow)
@@ -287,8 +287,8 @@ struct TaskPopoverContentView: View {
     }
 
     private func titleText(for filterID: String) -> String {
-        if filterID == "all" { return "活跃任务状态" }
-        return "\(ProviderRegistry.metadata(for: filterID).displayName) 活跃任务"
+        if filterID == "all" { return "Active Tasks" }
+        return "\(ProviderRegistry.metadata(for: filterID).displayName) Active Tasks"
     }
 }
 
@@ -313,7 +313,7 @@ private struct TaskDetailRowView: View {
                     .lineLimit(1)
 
                 HStack(spacing: 5) {
-                    Text(task.status == .running ? "运行中" : "已完成未读")
+                    Text(task.status == .running ? "Running" : "Unread")
                         .foregroundStyle(statusColor)
 
                     if let ws = task.workspaceName, !ws.isEmpty {
@@ -340,7 +340,7 @@ private struct TaskDetailRowView: View {
                     HStack(spacing: 2.5) {
                         Image(systemName: "checkmark")
                             .font(.system(size: 8, weight: .bold))
-                        Text("标为已读")
+                        Text("Mark read")
                             .font(.system(size: 9.5, weight: .medium))
                     }
                     .foregroundStyle(.white.opacity(0.72))
@@ -350,7 +350,7 @@ private struct TaskDetailRowView: View {
                     .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.6))
                 }
                 .buttonStyle(.plain)
-                .help("将该任务标记为已读")
+                .help("Mark this task as read")
             }
         }
         .padding(.horizontal, 8)
@@ -421,7 +421,7 @@ private struct PillHUDView: View {
                     Circle()
                         .fill(Color.secondary.opacity(0.6))
                         .frame(width: 6, height: 6)
-                    Text("正在读取本地额度…")
+                    Text("Loading local quotas…")
                         .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -463,7 +463,7 @@ private struct PillHUDView: View {
             HStack(spacing: 4) {
                 TactileIconButton(
                     systemName: store.justRefreshed ? "checkmark" : "arrow.clockwise",
-                    tooltip: store.justRefreshed ? "已刷新" : "立即刷新额度与任务",
+                    tooltip: store.justRefreshed ? "Refreshed" : "Refresh quotas & tasks",
                     size: 22,
                     iconSize: 9.5,
                     tint: store.justRefreshed ? Color(red: 0.24, green: 0.84, blue: 0.56) : .white,
@@ -475,7 +475,7 @@ private struct PillHUDView: View {
 
                 TactileIconButton(
                     systemName: "chevron.down",
-                    tooltip: "展开详细卡片",
+                    tooltip: "Expand card view",
                     size: 22,
                     iconSize: 9.5,
                     tint: .white,
@@ -539,7 +539,7 @@ private struct PillProviderSegment: View {
 
                     if let longWin = item.longWindow {
                         MetricChip(
-                            prefix: "周",
+                            prefix: "W",
                             percent: longWin.clampedPercentLeft,
                             prominent: item.shortWindow == nil
                         )
@@ -580,12 +580,12 @@ private struct PillProviderSegment: View {
     }
 
     private var tooltipText: String {
-        var lines = ["点击打开 \(item.displayName)（来源：\(item.sourceKind.rawValue)）"]
+        var lines = ["Click to open \(item.displayName) (source: \(item.sourceKind.rawValue))"]
         if let s = item.shortWindow {
-            lines.append("5小时剩余 \(Int(s.clampedPercentLeft.rounded()))% · \(s.formattedCountdown)后重置")
+            lines.append("5-hour: \(Int(s.clampedPercentLeft.rounded()))% left · resets in \(s.formattedCountdown)")
         }
         if let w = item.longWindow {
-            lines.append("周额度剩余 \(Int(w.clampedPercentLeft.rounded()))% · \(w.formattedCountdown)后重置")
+            lines.append("Weekly: \(Int(w.clampedPercentLeft.rounded()))% left · resets in \(w.formattedCountdown)")
         }
         if let cost = item.costSummary?.formattedLine {
             lines.append(cost)
@@ -657,7 +657,7 @@ private struct CardHUDView: View {
                 HStack(spacing: 5) {
                     TactileIconButton(
                         systemName: "pawprint.fill",
-                        tooltip: store.petEnabled ? "关闭桌面宠物" : "开启桌面宠物",
+                        tooltip: store.petEnabled ? "Hide companion pet" : "Show companion pet",
                         size: 24,
                         iconSize: 9.5,
                         tint: Color(hex: 0xFBBF24),
@@ -669,7 +669,7 @@ private struct CardHUDView: View {
 
                     TactileIconButton(
                         systemName: store.justRefreshed ? "checkmark" : "arrow.clockwise",
-                        tooltip: store.justRefreshed ? "刷新完成" : "立即刷新额度与任务",
+                        tooltip: store.justRefreshed ? "Refreshed" : "Refresh quotas & tasks",
                         size: 24,
                         iconSize: 10,
                         tint: store.justRefreshed ? Color(red: 0.24, green: 0.84, blue: 0.56) : .white,
@@ -681,7 +681,7 @@ private struct CardHUDView: View {
 
                     TactileIconButton(
                         systemName: "chevron.up",
-                        tooltip: "收起为极简胶囊条",
+                        tooltip: "Collapse to pill",
                         size: 24,
                         iconSize: 10,
                         tint: .white,
@@ -694,10 +694,10 @@ private struct CardHUDView: View {
 
             if store.providers.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("暂未检测到本地额度数据")
+                    Text("No local quota data detected")
                         .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(.white.opacity(0.82))
-                    Text("支持独立读取 agy CLI / ~/.codex 日志，或安装 CodexBar 作为可选补充。")
+                    Text("Reads agy CLI / ~/.codex logs directly, or enable the optional CodexBar shortcut.")
                         .font(.system(size: 10.5))
                         .foregroundStyle(.white.opacity(0.5))
                 }
@@ -709,7 +709,7 @@ private struct CardHUDView: View {
             }
         }
         .padding(12)
-        .frame(width: 316)
+        .frame(width: 344)
         .background(
             ZStack {
                 VisualEffectBackdrop(material: .hudWindow)
@@ -756,6 +756,7 @@ private struct ProviderCardRow: View {
                             .font(.system(size: 12.5, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.95))
                             .lineLimit(1)
+                            .fixedSize()
                     }
                     .contentShape(Rectangle())
                 }
@@ -780,7 +781,7 @@ private struct ProviderCardRow: View {
                     ProviderRegistry.openApp(for: item.id)
                 } label: {
                     HStack(spacing: 2) {
-                        Text("打开")
+                        Text("Open")
                             .font(.system(size: 10, weight: .medium))
                         Image(systemName: "arrow.up.right")
                             .font(.system(size: 8.5, weight: .semibold))
@@ -793,11 +794,11 @@ private struct ProviderCardRow: View {
             }
 
             if let shortWin = item.shortWindow {
-                QuotaProgressBarRow(window: shortWin, title: "5小时")
+                QuotaProgressBarRow(window: shortWin, title: "5-hour")
             }
 
             if let longWin = item.longWindow {
-                QuotaProgressBarRow(window: longWin, title: "周额度")
+                QuotaProgressBarRow(window: longWin, title: "Weekly")
             }
 
             if let costText = item.costSummary?.formattedLine {
@@ -849,7 +850,7 @@ private struct QuotaProgressBarRow: View {
                 Spacer()
 
                 if !window.formattedCountdown.isEmpty {
-                    Text("\(window.formattedCountdown)重置")
+                    Text("Resets in \(window.formattedCountdown)")
                         .font(.system(size: 10, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.44))
@@ -882,26 +883,26 @@ private struct HUDContextMenu: View {
     @ObservedObject var store: HUDStore
 
     var body: some View {
-        Button(store.layoutMode == .pill ? "切换为详细卡片" : "切换为极简胶囊条") {
+        Button(store.layoutMode == .pill ? "Switch to Card View" : "Switch to Pill View") {
             store.toggleLayoutMode()
         }
 
-        Button("立即刷新额度与任务") {
+        Button("Refresh Quotas & Tasks") {
             store.triggerManualRefresh()
         }
 
         if store.totalUnreadTasks > 0 {
-            Button("标记全部任务已读") {
+            Button("Mark All Tasks Read") {
                 store.markAllTasksRead()
             }
         }
 
         Divider()
 
-        Toggle("显示桌面宠物", isOn: $store.petEnabled)
+        Toggle("Show Companion Pet", isOn: $store.petEnabled)
 
         if !store.availablePets.isEmpty {
-            Menu("选择宠物皮肤") {
+            Menu("Pet Skin") {
                 ForEach(store.availablePets) { pet in
                     Button {
                         store.selectedPetID = pet.id
@@ -916,11 +917,11 @@ private struct HUDContextMenu: View {
             }
         }
 
-        Toggle("使用 CodexBar 可选快捷数据", isOn: $store.useCodexBarShortcut)
+        Toggle("Use CodexBar Optional Shortcut", isOn: $store.useCodexBarShortcut)
 
         Divider()
 
-        Menu("透明度") {
+        Menu("Opacity") {
             ForEach(HUDOpacityPreset.allCases, id: \.rawValue) { preset in
                 Button {
                     store.opacityPreset = preset
@@ -934,25 +935,25 @@ private struct HUDContextMenu: View {
             }
         }
 
-        Toggle("全屏应用上方也置顶", isOn: $store.floatAboveFullScreen)
+        Toggle("Float Above Full-Screen Apps", isOn: $store.floatAboveFullScreen)
 
-        Toggle("开机自动启动", isOn: Binding(
+        Toggle("Launch at Login", isOn: Binding(
             get: { store.launchAtLogin },
             set: { store.setLaunchAtLogin($0) }
         ))
 
         Divider()
 
-        Button("打开 Codex (ChatGPT)") {
+        Button("Open Codex (ChatGPT)") {
             ProviderRegistry.openApp(for: "codex")
         }
-        Button("打开 Antigravity") {
+        Button("Open Antigravity") {
             ProviderRegistry.openApp(for: "antigravity")
         }
 
         Divider()
 
-        Button("退出 QuotaBar") {
+        Button("Quit QuotaBar") {
             NSApp.terminate(nil)
         }
     }

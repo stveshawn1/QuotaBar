@@ -137,6 +137,27 @@ final class HUDStore: ObservableObject {
         startTimers()
     }
 
+    /// Demo-only initializer for deterministic SwiftUI previews and sanitized documentation screenshots.
+    init(
+        demoProviders: [ProviderQuota],
+        demoTasks: [AgentTask],
+        layoutMode: HUDLayoutMode,
+        activePopoverProviderID: String? = nil,
+        petEnabled: Bool = false
+    ) {
+        self.layoutMode = layoutMode
+        self.opacityPreset = .solid
+        self.floatAboveFullScreen = true
+        self.petEnabled = petEnabled
+        self.useCodexBarShortcut = true
+        self.selectedPetID = ""
+        self.launchAtLogin = false
+        self.providers = demoProviders
+        self.tasks = demoTasks
+        self.lastUpdated = Date().addingTimeInterval(-35)
+        self.activePopoverProviderID = activePopoverProviderID
+    }
+
     // MARK: - Computed Summaries
 
     var isCodexBarDetected: Bool {
@@ -168,9 +189,9 @@ final class HUDStore: ObservableObject {
 
     var activeDataSourceLabel: String {
         if useCodexBarShortcut && isCodexBarDetected {
-            return "直连 + CodexBar"
+            return "Direct + CodexBar"
         }
-        return "独立直连"
+        return "Direct"
     }
 
     // MARK: - Hover Popover Layer Control
@@ -255,15 +276,15 @@ final class HUDStore: ObservableObject {
     }
 
     var petStatusDescription: String {
-        let petName = activePetAtlas?.descriptor.displayName ?? "小助手"
-        if isPetCelebrating { return "\(petName) 开心跳起来了！" }
-        if isManualRefreshing { return "\(petName) 正在刷新额度…" }
-        if totalRunningTasks > 0 { return "\(petName) 监工中 · \(totalRunningTasks) 个任务运行中" }
-        if totalUnreadTasks > 0 { return "\(petName) 提醒 · \(totalUnreadTasks) 个任务已完成未读" }
+        let petName = activePetAtlas?.descriptor.displayName ?? "Companion"
+        if isPetCelebrating { return "\(petName) is celebrating!" }
+        if isManualRefreshing { return "\(petName) is refreshing quotas…" }
+        if totalRunningTasks > 0 { return "\(petName) is watching \(totalRunningTasks) running task(s)" }
+        if totalUnreadTasks > 0 { return "\(petName): \(totalUnreadTasks) completed unread task(s)" }
         if !providers.isEmpty && lowestQuotaPercent < 15 {
-            return "\(petName) 警报 · 有额度低于 15%"
+            return "\(petName) alert: quota below 15%"
         }
-        return "\(petName) 待命中 · 点击撸一下"
+        return "\(petName) idle · Click to pet"
     }
 
     func petClicked() {
@@ -500,12 +521,12 @@ final class HUDStore: ObservableObject {
     }
 
     var relativeUpdatedText: String {
-        guard let lastUpdated else { return "等待数据" }
+        guard let lastUpdated else { return "Waiting for data" }
         let sec = Int(tick.timeIntervalSince(lastUpdated))
-        if sec < 60 { return "刚刚" }
+        if sec < 60 { return "Just now" }
         let mins = sec / 60
-        if mins < 60 { return "\(mins)分钟前" }
-        return "\(mins / 60)小时前"
+        if mins < 60 { return "\(mins)m ago" }
+        return "\(mins / 60)h ago"
     }
 
     private func startTimers() {

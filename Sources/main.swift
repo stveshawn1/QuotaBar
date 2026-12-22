@@ -125,31 +125,31 @@ extension AppDelegate: NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
-        let showTitle = panel.isVisible ? "隐藏悬浮窗" : "显示悬浮窗"
+        let showTitle = panel.isVisible ? "Hide Floating HUD" : "Show Floating HUD"
         menu.addItem(withTitle: showTitle, action: #selector(toggleHUDVisibility), keyEquivalent: "")
 
-        let modeTitle = store.layoutMode == .pill ? "切换为详细卡片" : "切换为极简胶囊条"
+        let modeTitle = store.layoutMode == .pill ? "Switch to Card View" : "Switch to Pill View"
         menu.addItem(withTitle: modeTitle, action: #selector(toggleLayoutMode), keyEquivalent: "")
 
-        menu.addItem(withTitle: "立即刷新额度与任务", action: #selector(refreshNow), keyEquivalent: "r")
-        menu.addItem(withTitle: "重置悬浮窗位置（右上角）", action: #selector(resetPosition), keyEquivalent: "")
+        menu.addItem(withTitle: "Refresh Quotas & Tasks", action: #selector(refreshNow), keyEquivalent: "r")
+        menu.addItem(withTitle: "Reset Position (Top-Right)", action: #selector(resetPosition), keyEquivalent: "")
 
-        let petItem = NSMenuItem(title: "显示桌面宠物", action: #selector(togglePet), keyEquivalent: "")
+        let petItem = NSMenuItem(title: "Show Companion Pet", action: #selector(togglePet), keyEquivalent: "")
         petItem.state = store.petEnabled ? .on : .off
         menu.addItem(petItem)
 
-        let shortcutItem = NSMenuItem(title: "使用 CodexBar 可选快捷数据", action: #selector(toggleCodexBarShortcut), keyEquivalent: "")
+        let shortcutItem = NSMenuItem(title: "Use CodexBar Optional Shortcut", action: #selector(toggleCodexBarShortcut), keyEquivalent: "")
         shortcutItem.state = store.useCodexBarShortcut ? .on : .off
         menu.addItem(shortcutItem)
 
         menu.addItem(.separator())
 
-        let loginItem = NSMenuItem(title: "开机自动启动", action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
+        let loginItem = NSMenuItem(title: "Launch at Login", action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
         loginItem.state = store.launchAtLogin ? .on : .off
         menu.addItem(loginItem)
 
         menu.addItem(.separator())
-        menu.addItem(withTitle: "退出 QuotaBar", action: #selector(quitApp), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quit QuotaBar", action: #selector(quitApp), keyEquivalent: "q")
     }
 }
 

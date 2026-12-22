@@ -103,8 +103,8 @@ final class CodexBarSnapshotProvider: QuotaDataSource, @unchecked Sendable {
 
                 let win = QuotaWindow(
                     id: row.id,
-                    label: isShort ? "5h" : "周",
-                    fullTitle: row.title ?? (isShort ? "5小时窗口" : "周额度"),
+                    label: isShort ? "5h" : "W",
+                    fullTitle: row.title ?? (isShort ? "5-hour" : "Weekly"),
                     percentLeft: left,
                     windowMinutes: mins,
                     resetsAt: parseDate(row.window?.resetsAt),
@@ -122,8 +122,8 @@ final class CodexBarSnapshotProvider: QuotaDataSource, @unchecked Sendable {
             let isShort = mins <= 480
             let win = QuotaWindow(
                 id: isShort ? "fallback-short" : "fallback-long",
-                label: isShort ? "5h" : "周",
-                fullTitle: isShort ? "5小时窗口" : "周额度",
+                label: isShort ? "5h" : "W",
+                fullTitle: isShort ? "5-hour" : "Weekly",
                 percentLeft: max(0, 100 - used),
                 windowMinutes: mins,
                 resetsAt: parseDate(rawWin.resetsAt),

@@ -75,12 +75,12 @@ final class DirectCodexQuotaProvider: QuotaDataSource, @unchecked Sendable {
 
         return QuotaWindow(
             id: id,
-            label: isShort ? "5h" : "周",
+            label: isShort ? "5h" : "W",
             fullTitle: isShort ? "Session (5h)" : "Weekly",
             percentLeft: percentLeft,
             windowMinutes: mins,
             resetsAt: (resetsAt != nil && resetsAt! > Date()) ? resetsAt : nil,
-            resetFallbackText: (resetsAt != nil && resetsAt! <= Date()) ? "已重置" : nil
+            resetFallbackText: (resetsAt != nil && resetsAt! <= Date()) ? "Reset" : nil
         )
     }
 

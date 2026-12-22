@@ -83,12 +83,12 @@ struct QuotaBarTestRunner {
         expect(over.formattedCountdown.contains("1h"), "Future reset should show hours")
 
         let under = QuotaWindow(
-            id: "w2", label: "周", fullTitle: "Weekly",
+            id: "w2", label: "W", fullTitle: "Weekly",
             percentLeft: -5, windowMinutes: 10080,
             resetsAt: Date().addingTimeInterval(-30), resetFallbackText: nil
         )
         expect(under.clampedPercentLeft == 0, "Percent < 0 should clamp to 0")
-        expect(under.formattedCountdown == "即将重置", "Past reset should report impending reset")
+        expect(under.formattedCountdown == "Resetting soon", "Past reset should report impending reset")
     }
 
     static func testUsageCostFormatting() {
@@ -98,7 +98,7 @@ struct QuotaBarTestRunner {
         expect(UsageCostSummary.formatTokens(1_600_000_000) == "1.6B tok", "Billions token count formatting")
 
         let cost = UsageCostSummary(todayCostUSD: 5.54, last30DaysCostUSD: 155.2, last30DaysTokens: nil)
-        expect(cost.formattedLine == "今日 $5.54 · 30天 $155", "Cost summary formatting")
+        expect(cost.formattedLine == "Today $5.54 · 30d $155", "Cost summary formatting")
     }
 
     static func testAgentTaskSortingOrder() {

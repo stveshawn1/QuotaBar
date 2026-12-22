@@ -117,7 +117,7 @@ final class DirectAntigravityQuotaProvider: QuotaDataSource, @unchecked Sendable
                 shortWin = QuotaWindow(
                     id: id,
                     label: "5h",
-                    fullTitle: "Gemini 5小时",
+                    fullTitle: "Gemini 5-hour",
                     percentLeft: pctLeft,
                     windowMinutes: 300,
                     resetsAt: resetsAt,
@@ -126,8 +126,8 @@ final class DirectAntigravityQuotaProvider: QuotaDataSource, @unchecked Sendable
             } else if winTag == "weekly" || id.contains("weekly") {
                 longWin = QuotaWindow(
                     id: id,
-                    label: "周",
-                    fullTitle: "Gemini 周额度",
+                    label: "W",
+                    fullTitle: "Gemini Weekly",
                     percentLeft: pctLeft,
                     windowMinutes: 10080,
                     resetsAt: resetsAt,

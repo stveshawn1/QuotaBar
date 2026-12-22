@@ -3,7 +3,7 @@ import Foundation
 /// A single rolling rate-limit window (e.g. 5-hour session or 7-day weekly).
 struct QuotaWindow: Identifiable, Equatable {
     let id: String
-    let label: String           // Short display label, e.g. "5h" or "周"
+    let label: String           // Short display label, e.g. "5h" or "W"
     let fullTitle: String       // Detailed title, e.g. "Session (5h)" or "Weekly"
     let percentLeft: Double     // 0...100
     let windowMinutes: Int
@@ -19,7 +19,7 @@ struct QuotaWindow: Identifiable, Equatable {
             return resetFallbackText ?? ""
         }
         let remaining = Int(resetsAt.timeIntervalSinceNow)
-        if remaining <= 0 { return "即将重置" }
+        if remaining <= 0 { return "Resetting soon" }
         let days = remaining / 86400
         let hours = (remaining % 86400) / 3600
         let minutes = (remaining % 3600) / 60
@@ -42,12 +42,12 @@ struct UsageCostSummary: Equatable {
     var formattedLine: String? {
         var parts: [String] = []
         if let today = todayCostUSD {
-            parts.append(String(format: "今日 $%.2f", today))
+            parts.append(String(format: "Today $%.2f", today))
         }
         if let m30 = last30DaysCostUSD {
-            parts.append(String(format: "30天 $%.0f", m30))
+            parts.append(String(format: "30d $%.0f", m30))
         } else if let toks = last30DaysTokens, toks > 0 {
-            parts.append("30天 \(Self.formatTokens(toks))")
+            parts.append("30d \(Self.formatTokens(toks))")
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
@@ -84,9 +84,9 @@ enum AgentTaskState: String, Equatable, Comparable {
 
     var badgeText: String {
         switch self {
-        case .running: return "运行中"
-        case .completedUnread: return "刚完成"
-        case .idle: return "最近"
+        case .running: return "Running"
+        case .completedUnread: return "Unread"
+        case .idle: return "Recent"
         }
     }
 }
@@ -114,12 +114,12 @@ struct AgentTask: Identifiable, Equatable {
 
     func relativeAgeText(now: Date) -> String {
         let sec = max(0, Int(now.timeIntervalSince(updatedAt)))
-        if sec < 60 { return "刚刚" }
+        if sec < 60 { return "just now" }
         let mins = sec / 60
-        if mins < 60 { return "\(mins)m前" }
+        if mins < 60 { return "\(mins)m ago" }
         let hrs = mins / 60
-        if hrs < 24 { return "\(hrs)h前" }
-        return "\(hrs / 24)d前"
+        if hrs < 24 { return "\(hrs)h ago" }
+        return "\(hrs / 24)d ago"
     }
 }
 
@@ -131,7 +131,7 @@ struct AgentTaskBadge: Equatable {
 
 /// Identifies where a quota record was sourced from.
 enum QuotaSourceKind: String, Equatable {
-    case direct = "直连"
+    case direct = "Direct"
     case codexBarShortcut = "CodexBar"
 }
 
@@ -170,9 +170,9 @@ enum HUDOpacityPreset: Double, CaseIterable {
 
     var title: String {
         switch self {
-        case .solid: return "不透明 (100%)"
-        case .balanced: return "通透 (92%)"
-        case .subtle: return "轻透 (78%)"
+        case .solid: return "Solid (100%)"
+        case .balanced: return "Balanced (92%)"
+        case .subtle: return "Subtle (78%)"
         }
     }
 }

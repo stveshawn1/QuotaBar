@@ -3,8 +3,7 @@
 > Always-on-top native macOS floating HUD for monitoring AI coding quotas (Codex, Antigravity, and optional CodexBar providers) and live task states (running / completed unread).
 
 ## Core Docs
-- [README.md](README.md): Product overview, quick start, and dependency guide
-- [README.zh-CN.md](README.zh-CN.md): Chinese documentation
+- [README.md](README.md): Product overview, quick start, experience, and dependency guide
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): Adapter architecture, two-layer NSPanel design, and extension guide
 - [AGENTS.md](AGENTS.md): Build, test, repo map, and coding boundaries
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): Licensing and icon attributions

@@ -39,9 +39,25 @@ private final class BrandIconCache {
     }
 
     private func loadFromBundle(key: String) -> CachedIcon? {
+        let customDir = ProcessInfo.processInfo.environment["QUOTABAR_ICONS_DIR"]
+            .map { URL(fileURLWithPath: $0, isDirectory: true) }
+
+        func findURL(name: String, ext: String) -> URL? {
+            if let url = Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Icons") {
+                return url
+            }
+            if let customDir {
+                let candidate = customDir.appendingPathComponent("\(name).\(ext)")
+                if FileManager.default.fileExists(atPath: candidate.path) {
+                    return candidate
+                }
+            }
+            return nil
+        }
+
         // 1. Prefer full-color official Brand-ProviderIcon (.png / .svg)
         for ext in ["png", "svg"] {
-            if let url = Bundle.main.url(forResource: "Brand-ProviderIcon-\(key)", withExtension: ext, subdirectory: "Icons"),
+            if let url = findURL(name: "Brand-ProviderIcon-\(key)", ext: ext),
                let img = NSImage(contentsOf: url) {
                 img.isTemplate = false
                 return CachedIcon(image: img, isTemplate: false)
@@ -49,7 +65,7 @@ private final class BrandIconCache {
         }
 
         // 2. Fallback to crisp official monochrome template SVG (tinted in brand color on dark glass)
-        if let url = Bundle.main.url(forResource: "ProviderIcon-\(key)", withExtension: "svg", subdirectory: "Icons"),
+        if let url = findURL(name: "ProviderIcon-\(key)", ext: "svg"),
            let img = NSImage(contentsOf: url) {
             img.isTemplate = true
             return CachedIcon(image: img, isTemplate: true)
