@@ -2,12 +2,12 @@
 
 ## Local-Only Privacy Guarantees
 
-AgentHUD is designed to run strictly locally on macOS:
+QuotaBar is designed to run strictly locally on macOS:
 
-- **Zero network calls by default**: AgentHUD does not phone home, collect analytics, or upload usage logs.
+- **Zero network calls by default**: QuotaBar does not phone home, collect analytics, or upload usage logs.
 - **Read-only external access**: All external SQLite databases (`~/.codex/state_5.sqlite`, `~/.gemini/antigravity/conversation_summaries.db`), session logs, CodexBar snapshots, and local pet spritesheets are accessed strictly read-only.
-- **No app patching**: AgentHUD never modifies `ChatGPT.app`, `Antigravity.app`, or any signed macOS application bundle.
-- **No credential storage**: AgentHUD never asks for, stores, or transmits API keys or browser cookies.
+- **No app patching**: QuotaBar never modifies `ChatGPT.app`, `Antigravity.app`, or any signed macOS application bundle.
+- **No credential storage**: QuotaBar never asks for, stores, or transmits API keys or browser cookies.
 
 ## Reporting a Vulnerability
 

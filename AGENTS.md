@@ -1,14 +1,14 @@
 # AGENTS.md
 
-Machine-first guide for coding agents working in `AgentHUD`.
+Machine-first guide for coding agents working in `QuotaBar`.
 
 ## Commands
 
 ```bash
-# Build local app bundle (.build/AgentHUD.app)
+# Build local app bundle (.build/QuotaBar.app)
 ./build.sh
 
-# Build + install to /Applications/AgentHUD.app + launch
+# Build + install to /Applications/QuotaBar.app + launch
 ./build.sh --install --run
 
 # Run unit tests
@@ -37,7 +37,7 @@ Machine-first guide for coding agents working in `AgentHUD`.
 - `Sources/UI/HUDView.swift`: Pill/Card layouts, tactile hover buttons, status pills, and hover task popover content.
 - `Sources/UI/BrandIconView.swift`: Cached loader for bundled icons in `Resources/Icons/`.
 - `Sources/UI/PetSpriteView.swift`: Timed sprite frame player with graceful fallback icon.
-- `Tests/AgentHUDTests.swift`: Standalone Swift test runner compiled with `swiftc`.
+- `Tests/QuotaBarTests.swift`: Standalone Swift test runner compiled with `swiftc`.
 
 ## Extension Points
 

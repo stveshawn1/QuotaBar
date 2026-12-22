@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 280" width="960" height="280" role="img" aria-label="AgentHUD floating macOS HUD banner">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 280" width="960" height="280" role="img" aria-label="QuotaBar floating macOS HUD banner">
   <defs>
     <pattern id="dotsLight" width="24" height="24" patternUnits="userSpaceOnUse">
       <circle cx="2" cy="2" r="1" fill="#0f172a" fill-opacity="0.06"/>
@@ -23,7 +23,7 @@
   <rect width="960" height="280" rx="18" fill="url(#dotsLight)"/>
   <rect x="0.5" y="0.5" width="959" height="279" rx="17.5" fill="none" stroke="#e2e8f0"/>
 
-  <text x="480" y="72" text-anchor="middle" fill="#0f172a" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif" font-size="38" font-weight="700" letter-spacing="-0.8">AgentHUD</text>
+  <text x="480" y="72" text-anchor="middle" fill="#0f172a" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif" font-size="38" font-weight="700" letter-spacing="-0.8">QuotaBar</text>
   <text x="480" y="104" text-anchor="middle" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="15.5" font-weight="400">Always-on-top macOS floating HUD for AI coding quotas &amp; live task status</text>
 
   <!-- Floating Dark Glass Pill Preview (contrasts crisply on light canvas) -->

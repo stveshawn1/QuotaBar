@@ -1,6 +1,6 @@
-# Contributing to AgentHUD
+# Contributing to QuotaBar
 
-Thanks for helping improve AgentHUD.
+Thanks for helping improve QuotaBar.
 
 ## Development Workflow
 
@@ -20,7 +20,7 @@ Thanks for helping improve AgentHUD.
 2. Register the adapter in `Sources/Store/HUDStore.swift`.
 3. Add display metadata and app launch paths in `ProviderRegistry.known` (`Sources/Providers/DataProvider.swift`).
 4. Optionally drop an icon into `Resources/Icons/` (`Brand-ProviderIcon-<id>.png` for full color or `ProviderIcon-<id>.svg` for monochrome template).
-5. Add unit tests in `Tests/AgentHUDTests.swift` and run `./scripts/test.sh`.
+5. Add unit tests in `Tests/QuotaBarTests.swift` and run `./scripts/test.sh`.
 
 ## Guidelines
 

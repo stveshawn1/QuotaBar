@@ -1,7 +1,8 @@
 import Foundation
 import SQLite3
 
-/// Monitors live running and recent Antigravity conversations from `~/.gemini/antigravity/conversation_summaries.db`.
+/// Monitors live running and native unread Antigravity conversations from
+/// `~/.gemini/antigravity/conversation_summaries.db` and `~/.gemini/antigravity/annotations/<id>.pbtxt`.
 final class DirectAntigravityTaskProvider: TaskDataSource, @unchecked Sendable {
     let name = "Direct Antigravity Tasks"
 
@@ -17,19 +18,18 @@ final class DirectAntigravityTaskProvider: TaskDataSource, @unchecked Sendable {
         return f
     }()
 
-    func fetchTasks(limit: Int = 8) -> [AgentTask] {
-        let dbPath = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".gemini/antigravity/conversation_summaries.db").path
+    func fetchTasks(limit: Int = 12) -> [AgentTask] {
+        let agyDir = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".gemini/antigravity", isDirectory: true)
+        let dbPath = agyDir.appendingPathComponent("conversation_summaries.db").path
         guard FileManager.default.fileExists(atPath: dbPath) else { return [] }
 
-        var db: OpaquePointer?
-        let uri = "file:\(dbPath)?mode=ro"
-        guard sqlite3_open_v2(uri, &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil) == SQLITE_OK,
-              let db else {
-            if let db { sqlite3_close(db) }
-            return []
-        }
+        guard let db = openReadOnlySQLite(path: dbPath) else { return [] }
         defer { sqlite3_close(db) }
+
+        let annotationsDir = agyDir.appendingPathComponent("annotations", isDirectory: true)
+        let unreadLookbackSeconds: TimeInterval = 48 * 3600
+        let now = Date()
 
         var tasks: [AgentTask] = []
         var stmt: OpaquePointer?
@@ -60,8 +60,18 @@ final class DirectAntigravityTaskProvider: TaskDataSource, @unchecked Sendable {
                 guard !cleanTitle.isEmpty, !cleanTitle.hasPrefix("Return {") else { continue }
 
                 let isRunning = (statusStr == "CASCADE_RUN_STATUS_RUNNING") || notIdle
-                let updatedAt = parseTimestamp(modTimeStr) ?? Date()
+                let updatedAt = parseTimestamp(modTimeStr) ?? now
                 let workspaceName = extractWorkspaceName(workspaceRaw)
+
+                let state: AgentTaskState
+                if isRunning {
+                    state = .running
+                } else if now.timeIntervalSince(updatedAt) <= unreadLookbackSeconds,
+                          isNativelyUnread(conversationID: convID, updatedAt: updatedAt, annotationsDir: annotationsDir) {
+                    state = .completedUnread
+                } else {
+                    state = .idle
+                }
 
                 tasks.append(AgentTask(
                     id: "antigravity:\(convID)",
@@ -69,15 +79,58 @@ final class DirectAntigravityTaskProvider: TaskDataSource, @unchecked Sendable {
                     threadID: convID,
                     title: cleanTitle,
                     workspaceName: workspaceName,
-                    status: isRunning ? .running : .idle,
+                    status: state,
                     updatedAt: updatedAt,
                     tokensUsed: nil,
-                    deepLinkURL: nil // Official Antigravity desktop does not yet expose conversation-by-ID deep link
+                    deepLinkURL: nil
                 ))
             }
         }
         sqlite3_finalize(stmt)
         return tasks
+    }
+
+    /// Reads Antigravity's native `last_user_view_time` from `annotations/<conversation_id>.pbtxt`.
+    /// When the user opens the conversation inside Antigravity, `last_user_view_time` advances past `updatedAt`.
+    private func isNativelyUnread(conversationID: String, updatedAt: Date, annotationsDir: URL) -> Bool {
+        let pbtxtURL = annotationsDir.appendingPathComponent("\(conversationID).pbtxt")
+        guard let content = try? String(contentsOf: pbtxtURL, encoding: .utf8) else {
+            // If no annotation file exists yet for a recently updated conversation, treat as unread only if very fresh.
+            return Date().timeIntervalSince(updatedAt) < 1800
+        }
+        guard let viewDate = Self.parseLastUserViewTime(from: content) else {
+            return false
+        }
+        // 2-second tolerance absorbs timestamp write ordering between DB and pbtxt.
+        return updatedAt.timeIntervalSince(viewDate) > 2.0
+    }
+
+    static func parseLastUserViewTime(from pbtxt: String) -> Date? {
+        guard let keyRange = pbtxt.range(of: "last_user_view_time:") else { return nil }
+        let tail = pbtxt[keyRange.upperBound...]
+        guard let secRange = tail.range(of: "seconds:") else { return nil }
+        let afterSec = tail[secRange.upperBound...]
+        let digits = afterSec.prefix(while: { $0.isNumber })
+        guard let seconds = Double(digits), seconds > 0 else { return nil }
+        return Date(timeIntervalSince1970: seconds)
+    }
+
+    private func openReadOnlySQLite(path: String) -> OpaquePointer? {
+        var db: OpaquePointer?
+        let uri = "file:\(path)?mode=ro"
+        if sqlite3_open_v2(uri, &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil) == SQLITE_OK, let db {
+            sqlite3_busy_timeout(db, 150)
+            return db
+        }
+        if let db { sqlite3_close(db) }
+
+        var fallbackDB: OpaquePointer?
+        let immURI = "file:\(path)?mode=ro&immutable=1"
+        if sqlite3_open_v2(immURI, &fallbackDB, SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil) == SQLITE_OK, let fallbackDB {
+            return fallbackDB
+        }
+        if let fallbackDB { sqlite3_close(fallbackDB) }
+        return nil
     }
 
     private func parseTimestamp(_ raw: String) -> Date? {

@@ -3,11 +3,11 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD_DIR="$ROOT_DIR/.build"
-TEST_BIN="$BUILD_DIR/AgentHUDTests"
+TEST_BIN="$BUILD_DIR/QuotaBarTests"
 
 mkdir -p "$BUILD_DIR"
 
-echo "Compiling AgentHUD test suite..."
+echo "Compiling QuotaBar test suite..."
 swiftc \
   -target "$(uname -m)-apple-macosx14.0" \
   -framework AppKit \
@@ -18,7 +18,7 @@ swiftc \
   "$ROOT_DIR"/Sources/Models/*.swift \
   "$ROOT_DIR"/Sources/Pet/*.swift \
   "$ROOT_DIR"/Sources/Providers/*.swift \
-  "$ROOT_DIR"/Tests/AgentHUDTests.swift \
+  "$ROOT_DIR"/Tests/QuotaBarTests.swift \
   -o "$TEST_BIN"
 
 echo "Running tests..."

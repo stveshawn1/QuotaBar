@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-AgentHUD includes zero external runtime Swift dependencies and links only against Apple system frameworks (`AppKit`, `SwiftUI`, `Combine`, `ImageIO`, and `SQLite3`).
+QuotaBar includes zero external runtime Swift dependencies and links only against Apple system frameworks (`AppKit`, `SwiftUI`, `Combine`, `ImageIO`, and `SQLite3`).
 
 ## Provider Icon Assets (`Resources/Icons/`)
 
@@ -15,4 +15,4 @@ All product names, logos, and brand marks (OpenAI Codex, Google Antigravity, Ant
 
 ## Companion Pet Spritesheets
 
-AgentHUD does not bundle third-party character art. When enabled, the optional companion pet feature reads user-installed local spritesheets from `~/.codex/pets/` in read-only mode without modifying any external application bundle.
+QuotaBar does not bundle third-party character art. When enabled, the optional companion pet feature reads user-installed local spritesheets from `~/.codex/pets/` in read-only mode without modifying any external application bundle.

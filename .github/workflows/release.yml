@@ -26,5 +26,5 @@ jobs:
         with:
           generate_release_notes: true
           files: |
-            .build/AgentHUD-*.zip
-            .build/AgentHUD-*.zip.sha256
+            .build/QuotaBar-*.zip
+            .build/QuotaBar-*.zip.sha256

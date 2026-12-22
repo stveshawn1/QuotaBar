@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Loads and caches bundled official brand icons from `AgentHUD.app/Contents/Resources/Icons/`.
+/// Loads and caches bundled official brand icons from `QuotaBar.app/Contents/Resources/Icons/`.
 @MainActor
 private final class BrandIconCache {
     static let shared = BrandIconCache()

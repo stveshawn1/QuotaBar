@@ -72,7 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
-            button.image = NSImage(systemSymbolName: "gauge.with.dots.needle.67percent", accessibilityDescription: "AgentHUD")
+            button.image = NSImage(systemSymbolName: "gauge.with.dots.needle.67percent", accessibilityDescription: "QuotaBar")
             button.image?.isTemplate = true
         }
         let menu = NSMenu()
@@ -98,7 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func resetPosition() {
-        UserDefaults.standard.removeObject(forKey: "AgentHUD.windowOrigin")
+        UserDefaults.standard.removeObject(forKey: "QuotaBar.windowOrigin")
         taskPopoverPanel.orderOut(nil)
         panel.restoreOrPlaceDefaultPosition()
         panel.orderFrontRegardless()
@@ -149,7 +149,7 @@ extension AppDelegate: NSMenuDelegate {
         menu.addItem(loginItem)
 
         menu.addItem(.separator())
-        menu.addItem(withTitle: "退出 AgentHUD", action: #selector(quitApp), keyEquivalent: "q")
+        menu.addItem(withTitle: "退出 QuotaBar", action: #selector(quitApp), keyEquivalent: "q")
     }
 }
 

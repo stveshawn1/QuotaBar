@@ -1,4 +1,4 @@
-# AgentHUD
+# QuotaBar
 
 > Always-on-top native macOS floating HUD for monitoring AI coding quotas (Codex, Antigravity, and optional CodexBar providers) and live task states (running / completed unread).
 

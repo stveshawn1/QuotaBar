@@ -8,7 +8,7 @@ labels: bug
 ## Environment
 - macOS version:
 - Chip (Apple Silicon / Intel):
-- AgentHUD version / commit:
+- QuotaBar version / commit:
 - CodexBar shortcut enabled? (Yes / No)
 
 ## What happened

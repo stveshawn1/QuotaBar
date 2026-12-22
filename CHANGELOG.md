@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to AgentHUD are documented here.
+All notable changes to QuotaBar are documented here.
 
 ## [1.0.0] - 2026-12-23
 

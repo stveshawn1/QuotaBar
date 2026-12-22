@@ -11,7 +11,7 @@ final class HUDStore: ObservableObject {
     @Published private(set) var justRefreshed: Bool = false
     @Published var tick: Date = Date()
 
-    // Separate floating layer state for active tasks popover (never resizes main HUD!)
+    // Separate floating layer state for active tasks popover (never resizes main HUD)
     @Published var activePopoverProviderID: String? = nil {
         didSet {
             if oldValue != activePopoverProviderID {
@@ -42,7 +42,7 @@ final class HUDStore: ObservableObject {
         }
     }
 
-    /// Optional CodexBar shortcut toggle. When OFF, AgentHUD runs 100% standalone.
+    /// Optional CodexBar shortcut toggle. When OFF, QuotaBar runs 100% standalone.
     @Published var useCodexBarShortcut: Bool {
         didSet {
             UserDefaults.standard.set(useCodexBarShortcut, forKey: Keys.useCodexBarShortcut)
@@ -83,14 +83,16 @@ final class HUDStore: ObservableObject {
     private let directAgyQuota = DirectAntigravityQuotaProvider()
     // Optional CodexBar Shortcut Provider
     private let codexBarShortcut = CodexBarSnapshotProvider()
-    // Standalone Direct Task Monitors (polled every 2 seconds for instant status transitions)
+    // Standalone Direct Task Monitors (reads native read/unread states every 1.5s)
     private let taskSources: [TaskDataSource] = [
         DirectAntigravityTaskProvider(),
         DirectCodexTaskProvider()
     ]
 
+    /// Tracks manual "Mark as Read" overrides keyed by task ID -> timestamp dismissed.
+    /// Automatically re-arms if the conversation receives a newer update later.
+    private var manuallyDismissedUnreadAt: [String: Date] = [:]
     private var previouslyRunningTaskIDs: Set<String> = []
-    private var unreadCompletedTaskIDs: Set<String> = []
     private var hasCompletedInitialTaskScan = false
 
     private var taskPollTimer: Timer?
@@ -101,15 +103,15 @@ final class HUDStore: ObservableObject {
     private var isFetchingTasks = false
 
     private enum Keys {
-        static let layoutMode = "AgentHUD.layoutMode"
-        static let opacityPreset = "AgentHUD.opacityPreset"
-        static let floatAboveFullScreen = "AgentHUD.floatAboveFullScreen"
-        static let petEnabled = "AgentHUD.petEnabled"
-        static let selectedPetID = "AgentHUD.selectedPetID"
-        static let useCodexBarShortcut = "AgentHUD.useCodexBarShortcut"
+        static let layoutMode = "QuotaBar.layoutMode"
+        static let opacityPreset = "QuotaBar.opacityPreset"
+        static let floatAboveFullScreen = "QuotaBar.floatAboveFullScreen"
+        static let petEnabled = "QuotaBar.petEnabled"
+        static let selectedPetID = "QuotaBar.selectedPetID"
+        static let useCodexBarShortcut = "QuotaBar.useCodexBarShortcut"
     }
 
-    private static let launchAgentLabel = "com.agenthud.app"
+    private static let launchAgentLabel = "com.quotabar.app"
     private static var launchAgentURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/LaunchAgents/\(launchAgentLabel).plist")
@@ -214,7 +216,7 @@ final class HUDStore: ObservableObject {
     }
 
     func markTaskRead(_ task: AgentTask) {
-        unreadCompletedTaskIDs.remove(task.id)
+        manuallyDismissedUnreadAt[task.id] = task.updatedAt
         if let idx = tasks.firstIndex(where: { $0.id == task.id }), tasks[idx].status == .completedUnread {
             tasks[idx].status = .idle
         }
@@ -229,7 +231,7 @@ final class HUDStore: ObservableObject {
     func markAllTasksRead(for providerID: String? = nil) {
         for i in tasks.indices where tasks[i].status == .completedUnread {
             if providerID == nil || providerID == "all" || tasks[i].providerID == providerID {
-                unreadCompletedTaskIDs.remove(tasks[i].id)
+                manuallyDismissedUnreadAt[tasks[i].id] = tasks[i].updatedAt
                 tasks[i].status = .idle
             }
         }
@@ -316,7 +318,7 @@ final class HUDStore: ObservableObject {
         }
     }
 
-    /// Fast 2-second local SQLite task monitor so HUD badges update almost immediately on state changes.
+    /// Fast 1.5-second local SQLite + native read-state sync so read/unread dots match host apps immediately.
     private func refreshTasksAsync() {
         guard !isFetchingTasks else { return }
         isFetchingTasks = true
@@ -336,24 +338,29 @@ final class HUDStore: ObservableObject {
     }
 
     private func applyTasks(_ rawTasks: [AgentTask]) {
+        // Trigger a brief pet celebration when a previously running task finishes while still unread.
         let currentRunningIDs = Set(rawTasks.filter { $0.status == .running }.map(\.id))
+        let currentUnreadIDs = Set(rawTasks.filter { $0.status == .completedUnread }.map(\.id))
         if hasCompletedInitialTaskScan {
-            let newlyFinished = previouslyRunningTaskIDs.subtracting(currentRunningIDs)
-            if !newlyFinished.isEmpty {
-                unreadCompletedTaskIDs.formUnion(newlyFinished)
-                if petEnabled {
-                    celebrateBriefly()
-                }
+            let newlyFinishedAndUnread = previouslyRunningTaskIDs.subtracting(currentRunningIDs).intersection(currentUnreadIDs)
+            if !newlyFinishedAndUnread.isEmpty && petEnabled {
+                celebrateBriefly()
             }
         }
         hasCompletedInitialTaskScan = true
         previouslyRunningTaskIDs = currentRunningIDs
-        unreadCompletedTaskIDs.subtract(currentRunningIDs)
 
+        // Apply manual dismiss overrides; clear override if the task started running again or updated later.
         let processed: [AgentTask] = rawTasks.map { task in
             var copy = task
-            if copy.status != .running && unreadCompletedTaskIDs.contains(copy.id) {
-                copy.status = .completedUnread
+            if copy.status == .running {
+                manuallyDismissedUnreadAt.removeValue(forKey: copy.id)
+            } else if copy.status == .completedUnread,
+                      let dismissedAt = manuallyDismissedUnreadAt[copy.id],
+                      copy.updatedAt <= dismissedAt {
+                copy.status = .idle
+            } else if copy.status == .idle {
+                manuallyDismissedUnreadAt.removeValue(forKey: copy.id)
             }
             return copy
         }.sorted { lhs, rhs in
@@ -361,8 +368,7 @@ final class HUDStore: ObservableObject {
             return lhs.updatedAt > rhs.updatedAt
         }
 
-        let changed = (processed != tasks)
-        if changed {
+        if processed != tasks {
             tasks = processed
             rebuildProviderBadgesAndResize()
             if let current = activePopoverProviderID {
@@ -476,7 +482,7 @@ final class HUDStore: ObservableObject {
         let fm = FileManager.default
         let url = Self.launchAgentURL
         if enabled {
-            let appExecutable = "/Applications/AgentHUD.app/Contents/MacOS/AgentHUD"
+            let appExecutable = "/Applications/QuotaBar.app/Contents/MacOS/QuotaBar"
             let plist: [String: Any] = [
                 "Label": Self.launchAgentLabel,
                 "ProgramArguments": [appExecutable],
@@ -503,13 +509,13 @@ final class HUDStore: ObservableObject {
     }
 
     private func startTimers() {
-        // Fast 2-second task status refresh so Running / Completed Unread pills stay live
-        taskPollTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
+        // 1.5s native read/unread & running status sync
+        taskPollTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.refreshTasksAsync()
             }
         }
-        // 5-second local quota snapshot / log refresh
+        // 5s local quota snapshot / rollout log refresh
         quotaPollTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.refreshQuotasAsync(forceDirectCLI: false)

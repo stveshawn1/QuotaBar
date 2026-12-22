@@ -22,11 +22,11 @@ jobs:
       - name: Run unit tests
         run: ./scripts/test.sh
 
-      - name: Build AgentHUD.app
+      - name: Build QuotaBar.app
         run: ./build.sh
 
       - name: Verify bundle structure and Info.plist
         run: |
-          test -x .build/AgentHUD.app/Contents/MacOS/AgentHUD
-          plutil -lint .build/AgentHUD.app/Contents/Info.plist
-          test -d .build/AgentHUD.app/Contents/Resources/Icons
+          test -x .build/QuotaBar.app/Contents/MacOS/QuotaBar
+          plutil -lint .build/QuotaBar.app/Contents/Info.plist
+          test -d .build/QuotaBar.app/Contents/Resources/Icons

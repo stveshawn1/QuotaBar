@@ -640,7 +640,7 @@ private struct CardHUDView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("AgentHUD")
+                    Text("QuotaBar")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.95))
                         .lineLimit(1)
@@ -952,7 +952,7 @@ private struct HUDContextMenu: View {
 
         Divider()
 
-        Button("退出 AgentHUD") {
+        Button("退出 QuotaBar") {
             NSApp.terminate(nil)
         }
     }

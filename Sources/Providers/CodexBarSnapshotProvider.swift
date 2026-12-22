@@ -1,7 +1,7 @@
 import Foundation
 
 /// Optional shortcut provider that reads live snapshots maintained by CodexBar when installed.
-/// Can be toggled OFF at any time so AgentHUD runs 100% standalone.
+/// Can be toggled OFF at any time so QuotaBar runs 100% standalone.
 final class CodexBarSnapshotProvider: QuotaDataSource, @unchecked Sendable {
     let name = "CodexBar Shortcut"
     let kind: QuotaSourceKind = .codexBarShortcut

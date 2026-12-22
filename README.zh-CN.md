@@ -3,13 +3,13 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg" />
-  <img alt="AgentHUD" src="docs/assets/hero-dark.svg" width="880" />
+  <img alt="QuotaBar" src="docs/assets/hero-dark.svg" width="880" />
 </picture>
 
 <br />
 
 <p>
-  <a href="https://github.com/stveshawn1/AgentHUD/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/stveshawn1/AgentHUD/ci.yml?style=flat-square&label=CI" alt="CI" /></a>
+  <a href="https://github.com/stveshawn1/QuotaBar/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/stveshawn1/QuotaBar/ci.yml?style=flat-square&label=CI" alt="CI" /></a>
   <img src="https://img.shields.io/badge/macOS-14%2B%20(Universal)-111827?style=flat-square" alt="macOS 14+" />
   <img src="https://img.shields.io/badge/Swift-纯原生零依赖-F05138?style=flat-square" alt="Pure Swift" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-10b981?style=flat-square" alt="License: MIT" /></a>
@@ -28,7 +28,7 @@
 
 菜单栏额度插件藏在顶部一个小图标后面，每次都要点开再切标签；macOS 桌面小组件只要窗口最大化或全屏就会被挡住。同时用 OpenAI Codex 和 Google Antigravity 干活时，想随时一眼看清 5 小时/周剩余额度、以及后台任务是不是跑完了，一直没有顺手的常驻视图。
 
-AgentHUD 是一个纯原生 Swift 编写的 macOS 置顶悬浮窗：不抢打字焦点、支持全屏应用上方常驻、自带毛玻璃极简胶囊条与详细卡片双形态、悬停状态徽章在独立浮层展示活跃与未读任务详情，点击对应工具直接唤起目标 App。
+QuotaBar 是一个纯原生 Swift 编写的 macOS 置顶悬浮窗：不抢打字焦点、支持全屏应用上方常驻、自带毛玻璃极简胶囊条与详细卡片双形态、悬停状态徽章在独立浮层展示活跃与未读任务详情，点击对应工具直接唤起目标 App。
 
 ## 核心能力
 
@@ -44,8 +44,8 @@ AgentHUD 是一个纯原生 Swift 编写的 macOS 置顶悬浮窗：不抢打字
 需要 macOS 14+ 以及 Xcode Command Line Tools（`xcode-select --install`），无任何第三方包依赖。
 
 ```bash
-git clone https://github.com/stveshawn1/AgentHUD.git
-cd AgentHUD
+git clone https://github.com/stveshawn1/QuotaBar.git
+cd QuotaBar
 ./build.sh --install --run
 ```
 
@@ -53,7 +53,7 @@ cd AgentHUD
 
 ```bash
 make test         # 编译并运行单元测试
-make run          # 编译、安装到 /Applications/AgentHUD.app 并启动
+make run          # 编译、安装到 /Applications/QuotaBar.app 并启动
 make release-zip  # 构建 Universal (arm64 + x86_64) 发布压缩包与 SHA256
 make uninstall    # 彻底卸载应用与开机自启项
 ```
@@ -63,7 +63,7 @@ make uninstall    # 彻底卸载应用与开机自启项
 把下面这句直接发给 Antigravity、Codex 或 Claude Code：
 
 ```text
-请阅读仓库里的 AGENTS.md，先运行 ./scripts/test.sh 验证，然后执行 ./build.sh --install --run 编译安装 AgentHUD。
+请阅读仓库里的 AGENTS.md，先运行 ./scripts/test.sh 验证，然后执行 ./build.sh --install --run 编译安装 QuotaBar。
 ```
 
 ## 依赖与维护设计
@@ -87,7 +87,7 @@ make uninstall    # 彻底卸载应用与开机自启项
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-light.svg" />
-  <img alt="AgentHUD Architecture" src="docs/assets/architecture-dark.svg" width="880" />
+  <img alt="QuotaBar Architecture" src="docs/assets/architecture-dark.svg" width="880" />
 </picture>
 </div>
 

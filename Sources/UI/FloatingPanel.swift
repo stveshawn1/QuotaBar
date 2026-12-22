@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Non-activating always-on-top floating HUD panel with native vibrancy and persistent screen position.
 final class FloatingPanel: NSPanel {
-    private let positionKey = "AgentHUD.windowOrigin"
+    private let positionKey = "QuotaBar.windowOrigin"
 
     init(rootView: some View) {
         super.init(

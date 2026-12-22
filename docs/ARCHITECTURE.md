@@ -1,12 +1,12 @@
-# AgentHUD Architecture & Dependency Strategy
+# QuotaBar Architecture & Dependency Strategy
 
 ## Design Goal
 
-Keep AgentHUD lightweight, self-contained, and resilient to upstream tool updates. The UI layer never talks directly to provider-specific files or CLIs; every external signal enters through a small, replaceable adapter.
+Keep QuotaBar lightweight, self-contained, and resilient to upstream tool updates. The UI layer never talks directly to provider-specific files or CLIs; every external signal enters through a small, replaceable adapter.
 
 ## Dependency Model
 
-AgentHUD links only against Apple system frameworks (`AppKit`, `SwiftUI`, `Combine`, `ImageIO`, `SQLite3`). There are zero third-party Swift package dependencies.
+QuotaBar links only against Apple system frameworks (`AppKit`, `SwiftUI`, `Combine`, `ImageIO`, `SQLite3`). There are zero third-party Swift package dependencies.
 
 ### Layer 1: Standalone Direct Adapters (Default, No External App Needed)
 
@@ -17,12 +17,12 @@ AgentHUD links only against Apple system frameworks (`AppKit`, `SwiftUI`, `Combi
 
 ### Layer 2: Optional Shortcut Adapter (`CodexBarSnapshotProvider`)
 
-If a user already runs [CodexBar](https://github.com/steipete/CodexBar) (upstream or `o1xhack/CodexBar-Mobile`), AgentHUD can optionally read its local `widget-snapshot.json` from `~/Library/Group Containers/*codexbar*/`:
+If a user already runs [CodexBar](https://github.com/steipete/CodexBar) (upstream or `o1xhack/CodexBar-Mobile`), QuotaBar can optionally read its local `widget-snapshot.json` from `~/Library/Group Containers/*codexbar*/`:
 
 - Merges fresher timestamps when CodexBar has newer data.
 - Enriches direct quotas with CodexBar's 30-day USD estimates.
 - Surfaces additional providers (Claude, Cursor, Copilot, Gemini, DeepSeek, Kimi, etc.) without duplicating polling logic.
-- Uses defensive `Optional` decoding so upstream schema changes never crash AgentHUD. Disabling the toggle returns AgentHUD to 100% standalone mode immediately.
+- Uses defensive `Optional` decoding so upstream schema changes never crash QuotaBar. Disabling the toggle returns QuotaBar to 100% standalone mode immediately.
 
 ### Layer 3: Optional Local Pet Skins (`PetEngine`)
 
@@ -33,7 +33,7 @@ When enabled, `PetDiscovery` scans `~/.codex/pets/*/pet.json` in read-only mode 
 1. `FloatingPanel` (`NSPanel`, `.borderless`, `.nonactivatingPanel`, `.statusBar` level): Hosts the main Pill or Card HUD across all Spaces and above full-screen apps without stealing keyboard focus.
 2. `TaskPopoverPanel` (`NSPanel`, `.popUpMenu` level): Independent secondary overlay that opens adjacent to the hovered status badge (left/right of Card, or below/above Pill) so hovering never shifts or resizes the main HUD.
 
-## Extending AgentHUD
+## Extending QuotaBar
 
 - **Add a new quota source**: Conform to `QuotaDataSource` in `Sources/Providers/` and register it in `HUDStore.refreshQuotasAsync`.
 - **Add a new task monitor**: Conform to `TaskDataSource` in `Sources/Providers/` and append it to `HUDStore.taskSources`.
