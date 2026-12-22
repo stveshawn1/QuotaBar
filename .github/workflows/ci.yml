@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Swift version
+        run: swiftc --version
+
+      - name: Run unit tests
+        run: ./scripts/test.sh
+
+      - name: Build AgentHUD.app
+        run: ./build.sh
+
+      - name: Verify bundle structure and Info.plist
+        run: |
+          test -x .build/AgentHUD.app/Contents/MacOS/AgentHUD
+          plutil -lint .build/AgentHUD.app/Contents/Info.plist
+          test -d .build/AgentHUD.app/Contents/Resources/Icons

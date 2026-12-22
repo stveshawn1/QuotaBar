@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 280" width="960" height="280" role="img" aria-label="AgentHUD floating macOS HUD banner">
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#ffffff" fill-opacity="0.06"/>
+    </pattern>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090d16"/>
+      <stop offset="55%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#0b1324"/>
+    </linearGradient>
+    <linearGradient id="pillBorder" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="codexGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <linearGradient id="agyGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="45%" stop-color="#fbbf24"/>
+      <stop offset="75%" stop-color="#f87171"/>
+      <stop offset="100%" stop-color="#60a5fa"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="16" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="960" height="280" rx="18" fill="url(#bg)"/>
+  <rect width="960" height="280" rx="18" fill="url(#dots)"/>
+  <rect x="0.5" y="0.5" width="959" height="279" rx="17.5" fill="none" stroke="#1e293b"/>
+
+  <!-- Soft ambient accents -->
+  <circle cx="240" cy="70" r="110" fill="#3b82f6" fill-opacity="0.08"/>
+  <circle cx="720" cy="210" r="120" fill="#10b981" fill-opacity="0.07"/>
+
+  <!-- Title & Subtitle -->
+  <text x="480" y="72" text-anchor="middle" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif" font-size="38" font-weight="700" letter-spacing="-0.8">AgentHUD</text>
+  <text x="480" y="104" text-anchor="middle" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="15.5" font-weight="400">Always-on-top macOS floating HUD for AI coding quotas &amp; live task status</text>
+
+  <!-- Simulated Floating Pill Preview -->
+  <g transform="translate(150, 146)">
+    <rect x="0" y="0" width="660" height="58" rx="29" fill="#0d1320" fill-opacity="0.92" stroke="url(#pillBorder)" stroke-width="1.2"/>
+
+    <!-- Codex segment -->
+    <circle cx="38" cy="29" r="11" fill="url(#codexGrad)"/>
+    <text x="38" y="33" text-anchor="middle" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">&gt;_</text>
+    <text x="58" y="34" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="600">Codex</text>
+
+    <circle cx="118" cy="29" r="3.5" fill="#34d399"/>
+    <text x="128" y="33.5" fill="#94a3b8" font-family="-apple-system, sans-serif" font-size="11.5">5h</text>
+    <text x="148" y="34" fill="#ffffff" font-family="'SF Pro Rounded', -apple-system, sans-serif" font-size="14" font-weight="600">99%</text>
+
+    <circle cx="192" cy="29" r="3.5" fill="#34d399"/>
+    <text x="202" y="33.5" fill="#94a3b8" font-family="-apple-system, sans-serif" font-size="11.5">W</text>
+    <text x="219" y="34" fill="#cbd5e1" font-family="'SF Pro Rounded', -apple-system, sans-serif" font-size="14" font-weight="500">52%</text>
+
+    <!-- Divider -->
+    <line x1="266" y1="16" x2="266" y2="42" stroke="#ffffff" stroke-opacity="0.14"/>
+
+    <!-- Antigravity segment -->
+    <path d="M286 39 C290 22, 294 17, 297 17 C300 17, 304 22, 308 39 L303 39 C301 30, 299 26, 297 26 C295 26, 293 30, 291 39 Z" fill="url(#agyGrad)"/>
+    <text x="318" y="34" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="600">AGY</text>
+
+    <circle cx="364" cy="29" r="3.5" fill="#34d399"/>
+    <text x="374" y="33.5" fill="#94a3b8" font-family="-apple-system, sans-serif" font-size="11.5">5h</text>
+    <text x="394" y="34" fill="#ffffff" font-family="'SF Pro Rounded', -apple-system, sans-serif" font-size="14" font-weight="600">86%</text>
+
+    <circle cx="438" cy="29" r="3.5" fill="#fbbf24"/>
+    <text x="448" y="33.5" fill="#94a3b8" font-family="-apple-system, sans-serif" font-size="11.5">W</text>
+    <text x="465" y="34" fill="#cbd5e1" font-family="'SF Pro Rounded', -apple-system, sans-serif" font-size="14" font-weight="500">30%</text>
+
+    <!-- Live Running + Unread Pills -->
+    <rect x="506" y="17" width="40" height="24" rx="12" fill="#38bdf8" fill-opacity="0.18" stroke="#38bdf8" stroke-opacity="0.45"/>
+    <circle cx="519" cy="29" r="3.5" fill="#38bdf8"/>
+    <text x="530" y="33.5" fill="#bae6fd" font-family="'SF Pro Rounded', -apple-system, sans-serif" font-size="12" font-weight="600">1</text>
+
+    <rect x="552" y="17" width="40" height="24" rx="12" fill="#34d399" fill-opacity="0.18" stroke="#34d399" stroke-opacity="0.45"/>
+    <text x="564" y="33.5" fill="#6ee7b7" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="700">✓ 1</text>
+
+    <!-- Action icons -->
+    <circle cx="614" cy="29" r="12" fill="#ffffff" fill-opacity="0.08" stroke="#ffffff" stroke-opacity="0.18"/>
+    <text x="614" y="33.5" text-anchor="middle" fill="#e2e8f0" font-family="-apple-system, sans-serif" font-size="12">↻</text>
+    <circle cx="642" cy="29" r="12" fill="#ffffff" fill-opacity="0.08" stroke="#ffffff" stroke-opacity="0.18"/>
+    <text x="642" y="33" text-anchor="middle" fill="#e2e8f0" font-family="-apple-system, sans-serif" font-size="11">⌄</text>
+  </g>
+
+  <!-- Subtle footer meta -->
+  <text x="480" y="244" text-anchor="middle" fill="#64748b" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Native Swift · Zero External Dependencies · Direct Local Reads + Optional CodexBar Shortcut</text>
+</svg>

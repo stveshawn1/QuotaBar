@@ -1,0 +1,959 @@
+import AppKit
+import SwiftUI
+
+struct VisualEffectBackdrop: NSViewRepresentable {
+    var material: NSVisualEffectView.Material = .hudWindow
+    var blendingMode: NSVisualEffectView.BlendingMode = .behindWindow
+
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let v = NSVisualEffectView()
+        v.material = material
+        v.blendingMode = blendingMode
+        v.state = .active
+        v.isEmphasized = true
+        return v
+    }
+
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
+        nsView.material = material
+        nsView.blendingMode = blendingMode
+    }
+}
+
+extension Color {
+    init(hex: UInt32) {
+        let r = Double((hex >> 16) & 0xFF) / 255.0
+        let g = Double((hex >> 8) & 0xFF) / 255.0
+        let b = Double(hex & 0xFF) / 255.0
+        self.init(red: r, green: g, blue: b)
+    }
+
+    static func quotaHealth(_ percentLeft: Double) -> Color {
+        if percentLeft >= 45 {
+            return Color(red: 0.24, green: 0.84, blue: 0.56) // Crisp Emerald
+        } else if percentLeft >= 20 {
+            return Color(red: 0.98, green: 0.72, blue: 0.22) // Warm Amber
+        } else {
+            return Color(red: 0.98, green: 0.38, blue: 0.38) // Alert Coral
+        }
+    }
+}
+
+// MARK: - Tactile Interactive Control Button
+
+enum TactileHoverEffect {
+    case rotateClockwise
+    case nudgeDown
+    case nudgeUp
+    case subtleLift
+}
+
+struct TactileIconButton: View {
+    let systemName: String
+    let tooltip: String
+    var size: CGFloat = 24
+    var iconSize: CGFloat = 10.5
+    var tint: Color = .white
+    var isActive: Bool = false
+    var hoverEffect: TactileHoverEffect = .subtleLift
+    var isSpinning: Bool = false
+    var action: () -> Void
+
+    @State private var isHovered = false
+    @State private var isPressed = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: iconSize, weight: .semibold))
+                .foregroundStyle(iconColor)
+                .rotationEffect(rotationAngle)
+                .offset(y: hoverOffsetY)
+                .frame(width: size, height: size)
+                .background(Circle().fill(bgColor))
+                .overlay(Circle().strokeBorder(borderColor, lineWidth: isHovered ? 0.9 : 0.5))
+                .shadow(color: isHovered ? tint.opacity(0.24) : .clear, radius: isHovered ? 5 : 0)
+                .scaleEffect(scaleValue)
+                .animation(.spring(response: 0.22, dampingFraction: 0.68), value: isHovered)
+                .animation(.spring(response: 0.14, dampingFraction: 0.6), value: isPressed)
+                .animation(spinAnimation, value: isSpinning)
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressTrackingButtonStyle(isPressed: $isPressed))
+        .onHover { hovering in
+            isHovered = hovering
+            if hovering {
+                NSCursor.pointingHand.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
+        .help(tooltip)
+    }
+
+    private var iconColor: Color {
+        (isHovered || isActive) ? tint : tint.opacity(0.62)
+    }
+
+    private var bgColor: Color {
+        if isPressed { return Color.white.opacity(0.24) }
+        if isHovered { return Color.white.opacity(0.18) }
+        if isActive  { return tint.opacity(0.16) }
+        return Color.white.opacity(0.05)
+    }
+
+    private var borderColor: Color {
+        if isHovered { return tint.opacity(0.48) }
+        if isActive  { return tint.opacity(0.28) }
+        return Color.white.opacity(0.10)
+    }
+
+    private var scaleValue: CGFloat {
+        if isPressed { return 0.88 }
+        if isHovered { return 1.12 }
+        return 1.0
+    }
+
+    private var spinAnimation: Animation {
+        isSpinning
+            ? .linear(duration: 0.85).repeatForever(autoreverses: false)
+            : .spring(response: 0.26, dampingFraction: 0.7)
+    }
+
+    private var rotationAngle: Angle {
+        if isSpinning { return .degrees(360) }
+        if isHovered && hoverEffect == .rotateClockwise { return .degrees(36) }
+        return .zero
+    }
+
+    private var hoverOffsetY: CGFloat {
+        guard isHovered else { return 0 }
+        switch hoverEffect {
+        case .nudgeDown: return 1.5
+        case .nudgeUp: return -1.5
+        case .subtleLift: return -0.8
+        case .rotateClockwise: return 0
+        }
+    }
+}
+
+// MARK: - Hover Status Pill (Running + Completed Unread)
+
+private struct StatusPillsCluster: View {
+    let runningCount: Int
+    let unreadCount: Int
+    let isActivePopover: Bool
+    var compact: Bool = false
+    let onHover: (Bool) -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if runningCount > 0 {
+                SingleStatusPill(
+                    isRunning: true,
+                    text: compact ? "\(runningCount)" : "\(runningCount) 运行中",
+                    highlighted: isHovered || isActivePopover
+                )
+            }
+            if unreadCount > 0 {
+                SingleStatusPill(
+                    isRunning: false,
+                    text: compact ? "\(unreadCount)" : "\(unreadCount) 未读",
+                    highlighted: isHovered || isActivePopover
+                )
+            }
+        }
+        .scaleEffect(isHovered ? 1.05 : 1.0)
+        .animation(.spring(response: 0.2, dampingFraction: 0.7), value: isHovered)
+        .contentShape(Rectangle())
+        .onHover { hovering in
+            isHovered = hovering
+            onHover(hovering)
+        }
+        .fixedSize()
+    }
+}
+
+private struct SingleStatusPill: View {
+    let isRunning: Bool
+    let text: String
+    let highlighted: Bool
+
+    var body: some View {
+        let accent = isRunning
+            ? Color(red: 0.38, green: 0.78, blue: 1.0)
+            : Color(red: 0.26, green: 0.88, blue: 0.58)
+        let fg = isRunning
+            ? Color(red: 0.66, green: 0.90, blue: 1.0)
+            : Color(red: 0.38, green: 0.94, blue: 0.68)
+
+        HStack(spacing: 3) {
+            if isRunning {
+                Circle()
+                    .fill(accent)
+                    .frame(width: 5.5, height: 5.5)
+                    .shadow(color: accent.opacity(0.8), radius: 3)
+            } else {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 7.5, weight: .bold))
+                    .foregroundStyle(fg)
+            }
+            Text(text)
+                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                .foregroundStyle(fg)
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .padding(.horizontal, 5.5)
+        .padding(.vertical, 2)
+        .background(Capsule().fill(accent.opacity(highlighted ? 0.30 : 0.16)))
+        .overlay(Capsule().strokeBorder(accent.opacity(highlighted ? 0.60 : 0.26), lineWidth: 0.7))
+        .fixedSize()
+    }
+}
+
+// MARK: - Dedicated Floating Layer Content for Task Details Popover
+
+struct TaskPopoverContentView: View {
+    @ObservedObject var store: HUDStore
+
+    var body: some View {
+        let filterID = store.activePopoverProviderID ?? "all"
+        let items = store.activeTasks(for: filterID)
+        let unreadInScope = items.filter { $0.status == .completedUnread }.count
+
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 6) {
+                if filterID != "all" {
+                    BrandIconView(providerID: filterID, size: 13)
+                }
+                Text(titleText(for: filterID))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.88))
+                    .lineLimit(1)
+
+                Spacer()
+
+                if unreadInScope > 0 {
+                    Button("全部已读") {
+                        store.markAllTasksRead(for: filterID)
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Color(red: 0.32, green: 0.92, blue: 0.64))
+                }
+            }
+
+            if items.isEmpty {
+                Text("暂无运行中或已完成未读任务")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.white.opacity(0.5))
+                    .padding(.vertical, 4)
+            } else {
+                ForEach(items) { task in
+                    TaskDetailRowView(task: task, now: store.tick) {
+                        store.markTaskRead(task)
+                    }
+                }
+            }
+        }
+        .padding(11)
+        .frame(width: 288)
+        .background(
+            ZStack {
+                VisualEffectBackdrop(material: .hudWindow)
+                Color.black.opacity(0.52)
+            }
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.28), Color.white.opacity(0.10)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 0.8
+                )
+        )
+        .preferredColorScheme(.dark)
+        .onHover { hovering in
+            store.hoverTaskPopover(hovering: hovering)
+        }
+        .fixedSize()
+    }
+
+    private func titleText(for filterID: String) -> String {
+        if filterID == "all" { return "活跃任务状态" }
+        return "\(ProviderRegistry.metadata(for: filterID).displayName) 活跃任务"
+    }
+}
+
+private struct TaskDetailRowView: View {
+    let task: AgentTask
+    let now: Date
+    let onMarkRead: () -> Void
+
+    var body: some View {
+        HStack(spacing: 7) {
+            BrandIconView(providerID: task.providerID, size: 14)
+
+            Circle()
+                .fill(statusColor)
+                .frame(width: 6, height: 6)
+                .shadow(color: statusColor.opacity(0.6), radius: 2.5)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(task.title)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.95))
+                    .lineLimit(1)
+
+                HStack(spacing: 5) {
+                    Text(task.status == .running ? "运行中" : "已完成未读")
+                        .foregroundStyle(statusColor)
+
+                    if let ws = task.workspaceName, !ws.isEmpty {
+                        Text("· \(ws)")
+                            .foregroundStyle(.white.opacity(0.46))
+                    }
+
+                    if let tok = task.formattedTokens {
+                        Text("· \(tok)")
+                            .foregroundStyle(.white.opacity(0.46))
+                    } else {
+                        Text("· \(task.relativeAgeText(now: now))")
+                            .foregroundStyle(.white.opacity(0.46))
+                    }
+                }
+                .font(.system(size: 9.5, design: .rounded))
+                .lineLimit(1)
+            }
+
+            Spacer(minLength: 4)
+
+            if task.status == .completedUnread {
+                Button(action: onMarkRead) {
+                    HStack(spacing: 2.5) {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 8, weight: .bold))
+                        Text("标为已读")
+                            .font(.system(size: 9.5, weight: .medium))
+                    }
+                    .foregroundStyle(.white.opacity(0.72))
+                    .padding(.horizontal, 6.5)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Color.white.opacity(0.09)))
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.6))
+                }
+                .buttonStyle(.plain)
+                .help("将该任务标记为已读")
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6.5)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(statusColor.opacity(0.09))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(statusColor.opacity(0.24), lineWidth: 0.6)
+        )
+    }
+
+    private var statusColor: Color {
+        task.status == .running
+            ? Color(red: 0.35, green: 0.78, blue: 1.0)
+            : Color(red: 0.26, green: 0.88, blue: 0.58)
+    }
+}
+
+// MARK: - Root HUD View
+
+struct HUDRootView: View {
+    @ObservedObject var store: HUDStore
+
+    var body: some View {
+        Group {
+            switch store.layoutMode {
+            case .pill:
+                PillHUDView(store: store)
+            case .card:
+                CardHUDView(store: store)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .contextMenu {
+            HUDContextMenu(store: store)
+        }
+    }
+}
+
+// MARK: - Compact Pill Mode
+
+private struct PillHUDView: View {
+    @ObservedObject var store: HUDStore
+    @State private var hoveredID: String?
+
+    var body: some View {
+        HStack(spacing: 7) {
+            if store.petEnabled {
+                PetSpriteView(
+                    atlas: store.activePetAtlas,
+                    state: store.petAnimationState,
+                    size: CGSize(width: 28, height: 30),
+                    onTap: { store.petClicked() },
+                    onHoverChange: { store.isPetHovered = $0 }
+                )
+                .help(store.petStatusDescription)
+
+                Rectangle()
+                    .fill(Color.white.opacity(0.12))
+                    .frame(width: 1, height: 16)
+            }
+
+            if store.providers.isEmpty {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(Color.secondary.opacity(0.6))
+                        .frame(width: 6, height: 6)
+                    Text("正在读取本地额度…")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                .padding(.horizontal, 6)
+            } else {
+                ForEach(Array(store.providers.enumerated()), id: \.element.id) { index, item in
+                    if index > 0 {
+                        Rectangle()
+                            .fill(Color.white.opacity(0.12))
+                            .frame(width: 1, height: 16)
+                    }
+                    PillProviderSegment(
+                        store: store,
+                        item: item,
+                        isHovered: hoveredID == item.id,
+                        onHover: { hovering in
+                            withAnimation(.easeOut(duration: 0.14)) {
+                                hoveredID = hovering ? item.id : nil
+                            }
+                            if hovering {
+                                NSCursor.pointingHand.push()
+                            } else {
+                                NSCursor.pop()
+                            }
+                        },
+                        onTap: {
+                            ProviderRegistry.openApp(for: item.id)
+                        }
+                    )
+                }
+            }
+
+            Rectangle()
+                .fill(Color.white.opacity(0.12))
+                .frame(width: 1, height: 14)
+
+            HStack(spacing: 4) {
+                TactileIconButton(
+                    systemName: store.justRefreshed ? "checkmark" : "arrow.clockwise",
+                    tooltip: store.justRefreshed ? "已刷新" : "立即刷新额度与任务",
+                    size: 22,
+                    iconSize: 9.5,
+                    tint: store.justRefreshed ? Color(red: 0.24, green: 0.84, blue: 0.56) : .white,
+                    hoverEffect: .rotateClockwise,
+                    isSpinning: store.isManualRefreshing
+                ) {
+                    store.triggerManualRefresh()
+                }
+
+                TactileIconButton(
+                    systemName: "chevron.down",
+                    tooltip: "展开详细卡片",
+                    size: 22,
+                    iconSize: 9.5,
+                    tint: .white,
+                    hoverEffect: .nudgeDown
+                ) {
+                    store.toggleLayoutMode()
+                }
+            }
+        }
+        .padding(.leading, store.petEnabled ? 6 : 10)
+        .padding(.trailing, 7)
+        .padding(.vertical, 5)
+        .background(
+            ZStack {
+                VisualEffectBackdrop(material: .hudWindow)
+                Color.black.opacity(0.38)
+            }
+        )
+        .clipShape(Capsule())
+        .overlay(
+            Capsule()
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.24), Color.white.opacity(0.08)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 0.75
+                )
+        )
+        .fixedSize()
+    }
+}
+
+private struct PillProviderSegment: View {
+    @ObservedObject var store: HUDStore
+    let item: ProviderQuota
+    let isHovered: Bool
+    let onHover: (Bool) -> Void
+    let onTap: () -> Void
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Button(action: onTap) {
+                HStack(spacing: 6) {
+                    BrandIconView(providerID: item.id, size: 15)
+
+                    Text(item.shortName)
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.92))
+                        .lineLimit(1)
+                        .fixedSize()
+
+                    if let shortWin = item.shortWindow {
+                        MetricChip(
+                            prefix: "5h",
+                            percent: shortWin.clampedPercentLeft,
+                            prominent: true
+                        )
+                    }
+
+                    if let longWin = item.longWindow {
+                        MetricChip(
+                            prefix: "周",
+                            percent: longWin.clampedPercentLeft,
+                            prominent: item.shortWindow == nil
+                        )
+                    }
+                }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(isHovered ? Color.white.opacity(0.14) : Color.clear)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(isHovered ? Color.white.opacity(0.22) : Color.clear, lineWidth: 0.6)
+                )
+                .scaleEffect(isHovered ? 1.03 : 1.0)
+                .animation(.spring(response: 0.2, dampingFraction: 0.72), value: isHovered)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover(perform: onHover)
+            .help(tooltipText)
+
+            let runCnt = item.taskBadge?.runningCount ?? 0
+            let unreadCnt = item.taskBadge?.unreadCompletedCount ?? 0
+            if runCnt > 0 || unreadCnt > 0 {
+                StatusPillsCluster(
+                    runningCount: runCnt,
+                    unreadCount: unreadCnt,
+                    isActivePopover: store.activePopoverProviderID == item.id,
+                    compact: true
+                ) { hovering in
+                    store.hoverTaskTrigger(providerID: item.id, hovering: hovering)
+                }
+            }
+        }
+        .fixedSize()
+    }
+
+    private var tooltipText: String {
+        var lines = ["点击打开 \(item.displayName)（来源：\(item.sourceKind.rawValue)）"]
+        if let s = item.shortWindow {
+            lines.append("5小时剩余 \(Int(s.clampedPercentLeft.rounded()))% · \(s.formattedCountdown)后重置")
+        }
+        if let w = item.longWindow {
+            lines.append("周额度剩余 \(Int(w.clampedPercentLeft.rounded()))% · \(w.formattedCountdown)后重置")
+        }
+        if let cost = item.costSummary?.formattedLine {
+            lines.append(cost)
+        }
+        return lines.joined(separator: "\n")
+    }
+}
+
+private struct MetricChip: View {
+    let prefix: String
+    let percent: Double
+    let prominent: Bool
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Circle()
+                .fill(Color.quotaHealth(percent))
+                .frame(width: 5, height: 5)
+            Text(prefix)
+                .font(.system(size: 9.5, weight: .medium))
+                .foregroundStyle(.white.opacity(0.48))
+                .lineLimit(1)
+                .fixedSize()
+            Text("\(Int(percent.rounded()))%")
+                .font(.system(size: 11.5, weight: prominent ? .semibold : .medium, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(prominent ? .white : .white.opacity(0.76))
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .fixedSize()
+    }
+}
+
+// MARK: - Expanded Card Mode
+
+private struct CardHUDView: View {
+    @ObservedObject var store: HUDStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                if store.petEnabled {
+                    PetSpriteView(
+                        atlas: store.activePetAtlas,
+                        state: store.petAnimationState,
+                        size: CGSize(width: 34, height: 36),
+                        onTap: { store.petClicked() },
+                        onHoverChange: { store.isPetHovered = $0 }
+                    )
+                    .help(store.petStatusDescription)
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("AgentHUD")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.95))
+                        .lineLimit(1)
+                        .fixedSize()
+
+                    Text(headerSubtitle)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.white.opacity(0.48))
+                        .lineLimit(1)
+                }
+
+                Spacer()
+
+                HStack(spacing: 5) {
+                    TactileIconButton(
+                        systemName: "pawprint.fill",
+                        tooltip: store.petEnabled ? "关闭桌面宠物" : "开启桌面宠物",
+                        size: 24,
+                        iconSize: 9.5,
+                        tint: Color(hex: 0xFBBF24),
+                        isActive: store.petEnabled,
+                        hoverEffect: .subtleLift
+                    ) {
+                        store.petEnabled.toggle()
+                    }
+
+                    TactileIconButton(
+                        systemName: store.justRefreshed ? "checkmark" : "arrow.clockwise",
+                        tooltip: store.justRefreshed ? "刷新完成" : "立即刷新额度与任务",
+                        size: 24,
+                        iconSize: 10,
+                        tint: store.justRefreshed ? Color(red: 0.24, green: 0.84, blue: 0.56) : .white,
+                        hoverEffect: .rotateClockwise,
+                        isSpinning: store.isManualRefreshing
+                    ) {
+                        store.triggerManualRefresh()
+                    }
+
+                    TactileIconButton(
+                        systemName: "chevron.up",
+                        tooltip: "收起为极简胶囊条",
+                        size: 24,
+                        iconSize: 10,
+                        tint: .white,
+                        hoverEffect: .nudgeUp
+                    ) {
+                        store.toggleLayoutMode()
+                    }
+                }
+            }
+
+            if store.providers.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("暂未检测到本地额度数据")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.82))
+                    Text("支持独立读取 agy CLI / ~/.codex 日志，或安装 CodexBar 作为可选补充。")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.white.opacity(0.5))
+                }
+                .padding(.vertical, 6)
+            } else {
+                ForEach(store.providers) { item in
+                    ProviderCardRow(store: store, item: item)
+                }
+            }
+        }
+        .padding(12)
+        .frame(width: 316)
+        .background(
+            ZStack {
+                VisualEffectBackdrop(material: .hudWindow)
+                Color.black.opacity(0.44)
+            }
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.24), Color.white.opacity(0.08)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 0.75
+                )
+        )
+        .fixedSize()
+    }
+
+    private var headerSubtitle: String {
+        if store.petEnabled && store.isPetHovered {
+            return store.petStatusDescription
+        }
+        return "\(store.activeDataSourceLabel) · \(store.relativeUpdatedText)"
+    }
+}
+
+private struct ProviderCardRow: View {
+    @ObservedObject var store: HUDStore
+    let item: ProviderQuota
+    @State private var isHovered = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 7) {
+                Button {
+                    ProviderRegistry.openApp(for: item.id)
+                } label: {
+                    HStack(spacing: 7) {
+                        BrandIconView(providerID: item.id, size: 16)
+                        Text(item.displayName)
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.95))
+                            .lineLimit(1)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                let runCnt = item.taskBadge?.runningCount ?? 0
+                let unreadCnt = item.taskBadge?.unreadCompletedCount ?? 0
+                if runCnt > 0 || unreadCnt > 0 {
+                    StatusPillsCluster(
+                        runningCount: runCnt,
+                        unreadCount: unreadCnt,
+                        isActivePopover: store.activePopoverProviderID == item.id,
+                        compact: false
+                    ) { hovering in
+                        store.hoverTaskTrigger(providerID: item.id, hovering: hovering)
+                    }
+                }
+
+                Spacer()
+
+                Button {
+                    ProviderRegistry.openApp(for: item.id)
+                } label: {
+                    HStack(spacing: 2) {
+                        Text("打开")
+                            .font(.system(size: 10, weight: .medium))
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 8.5, weight: .semibold))
+                            .offset(x: isHovered ? 1.5 : 0, y: isHovered ? -1.5 : 0)
+                    }
+                    .foregroundStyle(.white.opacity(isHovered ? 0.95 : 0.42))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+
+            if let shortWin = item.shortWindow {
+                QuotaProgressBarRow(window: shortWin, title: "5小时")
+            }
+
+            if let longWin = item.longWindow {
+                QuotaProgressBarRow(window: longWin, title: "周额度")
+            }
+
+            if let costText = item.costSummary?.formattedLine {
+                Text(costText)
+                    .font(.system(size: 10, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.42))
+                    .padding(.top, 1)
+            }
+        }
+        .padding(10)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.white.opacity(isHovered ? 0.11 : 0.06))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.white.opacity(isHovered ? 0.20 : 0.06), lineWidth: 0.65)
+        )
+        .animation(.spring(response: 0.2, dampingFraction: 0.72), value: isHovered)
+        .onHover { hovering in
+            isHovered = hovering
+            if hovering {
+                NSCursor.pointingHand.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
+        .onTapGesture {
+            ProviderRegistry.openApp(for: item.id)
+        }
+    }
+}
+
+private struct QuotaProgressBarRow: View {
+    let window: QuotaWindow
+    let title: String
+
+    var body: some View {
+        let pct = window.clampedPercentLeft
+        let color = Color.quotaHealth(pct)
+
+        VStack(alignment: .leading, spacing: 3.5) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.62))
+
+                Spacer()
+
+                if !window.formattedCountdown.isEmpty {
+                    Text("\(window.formattedCountdown)重置")
+                        .font(.system(size: 10, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(.white.opacity(0.44))
+                }
+
+                Text("\(Int(pct.rounded()))%")
+                    .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(color)
+                    .frame(minWidth: 34, alignment: .trailing)
+            }
+
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.11))
+                    Capsule()
+                        .fill(color)
+                        .frame(width: max(4, geo.size.width * CGFloat(pct / 100.0)))
+                }
+            }
+            .frame(height: 4.5)
+        }
+    }
+}
+
+// MARK: - Context Menu
+
+private struct HUDContextMenu: View {
+    @ObservedObject var store: HUDStore
+
+    var body: some View {
+        Button(store.layoutMode == .pill ? "切换为详细卡片" : "切换为极简胶囊条") {
+            store.toggleLayoutMode()
+        }
+
+        Button("立即刷新额度与任务") {
+            store.triggerManualRefresh()
+        }
+
+        if store.totalUnreadTasks > 0 {
+            Button("标记全部任务已读") {
+                store.markAllTasksRead()
+            }
+        }
+
+        Divider()
+
+        Toggle("显示桌面宠物", isOn: $store.petEnabled)
+
+        if !store.availablePets.isEmpty {
+            Menu("选择宠物皮肤") {
+                ForEach(store.availablePets) { pet in
+                    Button {
+                        store.selectedPetID = pet.id
+                    } label: {
+                        if store.selectedPetID == pet.id {
+                            Label(pet.displayName, systemImage: "checkmark")
+                        } else {
+                            Text(pet.displayName)
+                        }
+                    }
+                }
+            }
+        }
+
+        Toggle("使用 CodexBar 可选快捷数据", isOn: $store.useCodexBarShortcut)
+
+        Divider()
+
+        Menu("透明度") {
+            ForEach(HUDOpacityPreset.allCases, id: \.rawValue) { preset in
+                Button {
+                    store.opacityPreset = preset
+                } label: {
+                    if store.opacityPreset == preset {
+                        Label(preset.title, systemImage: "checkmark")
+                    } else {
+                        Text(preset.title)
+                    }
+                }
+            }
+        }
+
+        Toggle("全屏应用上方也置顶", isOn: $store.floatAboveFullScreen)
+
+        Toggle("开机自动启动", isOn: Binding(
+            get: { store.launchAtLogin },
+            set: { store.setLaunchAtLogin($0) }
+        ))
+
+        Divider()
+
+        Button("打开 Codex (ChatGPT)") {
+            ProviderRegistry.openApp(for: "codex")
+        }
+        Button("打开 Antigravity") {
+            ProviderRegistry.openApp(for: "antigravity")
+        }
+
+        Divider()
+
+        Button("退出 AgentHUD") {
+            NSApp.terminate(nil)
+        }
+    }
+}
