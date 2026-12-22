@@ -142,39 +142,16 @@ struct ScreenshotGenerator {
     }
 
     private static func render<V: View>(view: V, size: CGSize, to url: URL) {
-        let hosting = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
-        hosting.frame = NSRect(origin: .zero, size: size)
-        hosting.wantsLayer = true
-        hosting.layoutSubtreeIfNeeded()
+        // Use SwiftUI's native ImageRenderer at true 3x vector Retina scale for razor-sharp typography & icons.
+        let renderer = ImageRenderer(content: view.frame(width: size.width, height: size.height))
+        renderer.scale = 3.0
 
-        // Create a 2x Retina bitmap representation directly from the live AppKit view hierarchy.
-        let scale: CGFloat = 2.0
-        let pixelW = Int(size.width * scale)
-        let pixelH = Int(size.height * scale)
-
-        guard let rep = NSBitmapImageRep(
-            bitmapDataPlanes: nil,
-            pixelsWide: pixelW,
-            pixelsHigh: pixelH,
-            bitsPerSample: 8,
-            samplesPerPixel: 4,
-            hasAlpha: true,
-            isPlanar: false,
-            colorSpaceName: .deviceRGB,
-            bytesPerRow: 0,
-            bitsPerPixel: 0
-        ) else {
-            fatalError("Failed to allocate bitmap")
+        guard let cgImage = renderer.cgImage else {
+            fatalError("ImageRenderer failed to produce CGImage")
         }
+
+        let rep = NSBitmapImageRep(cgImage: cgImage)
         rep.size = size
-
-        NSGraphicsContext.saveGraphicsState()
-        if let ctx = NSGraphicsContext(bitmapImageRep: rep) {
-            NSGraphicsContext.current = ctx
-            hosting.cacheDisplay(in: hosting.bounds, to: rep)
-        }
-        NSGraphicsContext.restoreGraphicsState()
-
         if let png = rep.representation(using: .png, properties: [:]) {
             try? png.write(to: url)
         }

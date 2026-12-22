@@ -20,6 +20,33 @@ struct VisualEffectBackdrop: NSViewRepresentable {
     }
 }
 
+/// Uses AppKit vibrancy at runtime and a pure SwiftUI frosted surface during high-DPI vector screenshot capture.
+struct HUDGlassBackground: View {
+    var tintOpacity: Double = 0.44
+
+    private var isScreenshotMode: Bool {
+        ProcessInfo.processInfo.environment["QUOTABAR_SCREENSHOT_MODE"] == "1"
+    }
+
+    var body: some View {
+        ZStack {
+            if isScreenshotMode {
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.11, green: 0.13, blue: 0.18).opacity(0.92),
+                        Color(red: 0.08, green: 0.10, blue: 0.14).opacity(0.94)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            } else {
+                VisualEffectBackdrop(material: .hudWindow)
+                Color.black.opacity(tintOpacity)
+            }
+        }
+    }
+}
+
 extension Color {
     init(hex: UInt32) {
         let r = Double((hex >> 16) & 0xFF) / 255.0
@@ -261,12 +288,7 @@ struct TaskPopoverContentView: View {
         }
         .padding(11)
         .frame(width: 306)
-        .background(
-            ZStack {
-                VisualEffectBackdrop(material: .hudWindow)
-                Color.black.opacity(0.52)
-            }
-        )
+        .background(HUDGlassBackground(tintOpacity: 0.52))
         .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 13, style: .continuous)
@@ -488,12 +510,7 @@ private struct PillHUDView: View {
         .padding(.leading, store.petEnabled ? 6 : 10)
         .padding(.trailing, 7)
         .padding(.vertical, 5)
-        .background(
-            ZStack {
-                VisualEffectBackdrop(material: .hudWindow)
-                Color.black.opacity(0.38)
-            }
-        )
+        .background(HUDGlassBackground(tintOpacity: 0.38))
         .clipShape(Capsule())
         .overlay(
             Capsule()
@@ -710,12 +727,7 @@ private struct CardHUDView: View {
         }
         .padding(12)
         .frame(width: 344)
-        .background(
-            ZStack {
-                VisualEffectBackdrop(material: .hudWindow)
-                Color.black.opacity(0.44)
-            }
-        )
+        .background(HUDGlassBackground(tintOpacity: 0.44))
         .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 15, style: .continuous)
