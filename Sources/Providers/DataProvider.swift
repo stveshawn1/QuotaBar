@@ -117,14 +117,14 @@ enum ProviderRegistry {
             shortName: "DeepSeek",
             accentHex: 0x4D6BFE,
             sortOrder: 12,
-            appPaths: []
+            appPaths: ["/Applications/DeepSeek Harness.app"]
         ),
         "grok": Metadata(
-            displayName: "Grok",
+            displayName: "Grok Build",
             shortName: "Grok",
             accentHex: 0xF1F5F9,
             sortOrder: 13,
-            appPaths: []
+            appPaths: ["/Applications/Grok Build.app"]
         ),
         "xai": Metadata(
             displayName: "xAI",

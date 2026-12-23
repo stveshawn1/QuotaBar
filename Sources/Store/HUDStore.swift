@@ -46,7 +46,8 @@ final class HUDStore: ObservableObject {
     @Published var useCodexBarShortcut: Bool {
         didSet {
             UserDefaults.standard.set(useCodexBarShortcut, forKey: Keys.useCodexBarShortcut)
-            refreshQuotasAsync(forceDirectCLI: !useCodexBarShortcut)
+            applyQuotaSnapshots()
+            refreshQuotasAsync()
         }
     }
 
@@ -86,7 +87,9 @@ final class HUDStore: ObservableObject {
     // Standalone Direct Task Monitors (reads native read/unread states every 1.5s)
     private let taskSources: [TaskDataSource] = [
         DirectAntigravityTaskProvider(),
-        DirectCodexTaskProvider()
+        DirectCodexTaskProvider(),
+        DirectClaudeTaskProvider(),
+        DirectDSHTaskProvider()
     ]
 
     /// Tracks manual "Mark as Read" overrides keyed by task ID -> timestamp dismissed.
@@ -99,8 +102,10 @@ final class HUDStore: ObservableObject {
     private var quotaPollTimer: Timer?
     private var countdownTimer: Timer?
     private var celebrateResetWork: DispatchWorkItem?
-    private var isFetchingQuotas = false
+    private var quotaSnapshots = QuotaSnapshots()
+    private var fetchingSources: Set<QuotaSnapshots.Source> = []
     private var isFetchingTasks = false
+    private var lastCursorFamilyEditor: DirectCursorTaskProvider.Editor = .cursor
 
     private enum Keys {
         static let layoutMode = "QuotaBar.layoutMode"
@@ -133,7 +138,7 @@ final class HUDStore: ObservableObject {
 
         discoverAndLoadPets()
         refreshTasksAsync()
-        refreshQuotasAsync(forceDirectCLI: true)
+        refreshQuotasAsync()
         startTimers()
     }
 
@@ -152,6 +157,7 @@ final class HUDStore: ObservableObject {
         self.useCodexBarShortcut = true
         self.selectedPetID = ""
         self.launchAtLogin = false
+        self.latestQuotas = Dictionary(uniqueKeysWithValues: demoProviders.map { ($0.id, $0) })
         self.providers = demoProviders
         self.tasks = demoTasks
         self.lastUpdated = Date().addingTimeInterval(-35)
@@ -165,7 +171,7 @@ final class HUDStore: ObservableObject {
     }
 
     var activeTasks: [AgentTask] {
-        tasks.filter { $0.status == .running || $0.status == .completedUnread }
+        tasks.filter { $0.status != .idle }
     }
 
     func activeTasks(for providerID: String?) -> [AgentTask] {
@@ -238,7 +244,7 @@ final class HUDStore: ObservableObject {
 
     func markTaskRead(_ task: AgentTask) {
         manuallyDismissedUnreadAt[task.id] = task.updatedAt
-        if let idx = tasks.firstIndex(where: { $0.id == task.id }), tasks[idx].status == .completedUnread {
+        if let idx = tasks.firstIndex(where: { $0.id == task.id }), tasks[idx].status.isFinished {
             tasks[idx].status = .idle
         }
         rebuildProviderBadgesAndResize()
@@ -330,7 +336,7 @@ final class HUDStore: ObservableObject {
         directAgyQuota.invalidateCache()
 
         refreshTasksAsync()
-        refreshQuotasAsync(forceDirectCLI: true) { [weak self] in
+        refreshQuotasAsync() { [weak self] in
             self?.isManualRefreshing = false
             self?.justRefreshed = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
@@ -343,7 +349,12 @@ final class HUDStore: ObservableObject {
     private func refreshTasksAsync() {
         guard !isFetchingTasks else { return }
         isFetchingTasks = true
-        let sources = taskSources
+        let editors = NSRunningApplication.runningApplications(withBundleIdentifier: "com.todesktop.230313mzl4w4u92")
+        let runningBundles = Set(editors.compactMap { $0.bundleURL?.lastPathComponent })
+        let editor = DirectCursorTaskProvider.Editor.active(in: runningBundles, fallback: lastCursorFamilyEditor)
+        lastCursorFamilyEditor = editor
+        let isCursorEditorRunning = runningBundles.contains("Cursor.app") || runningBundles.contains("Grok Build.app")
+        let sources = taskSources + [DirectCursorTaskProvider(editor: editor, isEditorRunning: isCursorEditorRunning)]
 
         DispatchQueue.global(qos: .utility).async { [weak self] in
             var rawTasks: [AgentTask] = []
@@ -359,12 +370,12 @@ final class HUDStore: ObservableObject {
     }
 
     private func applyTasks(_ rawTasks: [AgentTask]) {
-        // Trigger a brief pet celebration when a previously running task finishes while still unread.
+        // Trigger a brief pet celebration when a previously running task finishes successfully.
         let currentRunningIDs = Set(rawTasks.filter { $0.status == .running }.map(\.id))
-        let currentUnreadIDs = Set(rawTasks.filter { $0.status == .completedUnread }.map(\.id))
+        let finishedIDs = Set(rawTasks.filter { $0.status.isFinished }.map(\.id))
         if hasCompletedInitialTaskScan {
-            let newlyFinishedAndUnread = previouslyRunningTaskIDs.subtracting(currentRunningIDs).intersection(currentUnreadIDs)
-            if !newlyFinishedAndUnread.isEmpty && petEnabled {
+            let newlyFinished = previouslyRunningTaskIDs.intersection(finishedIDs)
+            if !newlyFinished.isEmpty && petEnabled {
                 celebrateBriefly()
             }
         }
@@ -376,7 +387,7 @@ final class HUDStore: ObservableObject {
             var copy = task
             if copy.status == .running {
                 manuallyDismissedUnreadAt.removeValue(forKey: copy.id)
-            } else if copy.status == .completedUnread,
+            } else if copy.status.isFinished,
                       let dismissedAt = manuallyDismissedUnreadAt[copy.id],
                       copy.updatedAt <= dismissedAt {
                 copy.status = .idle
@@ -402,97 +413,39 @@ final class HUDStore: ObservableObject {
         }
     }
 
-    private func refreshQuotasAsync(forceDirectCLI: Bool, completion: (() -> Void)? = nil) {
-        if isFetchingQuotas && !forceDirectCLI {
-            completion?()
-            return
-        }
-        isFetchingQuotas = true
+    private func refreshQuotasAsync(completion: (() -> Void)? = nil) {
+        var sources: [(QuotaSnapshots.Source, QuotaDataSource)] = [
+            (.codex, directCodexQuota), (.antigravity, directAgyQuota)
+        ]
+        if useCodexBarShortcut { sources.append((.shortcut, codexBarShortcut)) }
 
-        let useShortcut = useCodexBarShortcut
-        let directCodex = directCodexQuota
-        let directAgy = directAgyQuota
-        let shortcut = codexBarShortcut
-
-        DispatchQueue.global(qos: .utility).async { [weak self] in
-            var merged: [String: ProviderQuota] = [:]
-            for item in directCodex.fetchQuotas() {
-                merged[item.id] = item
-            }
-            for item in directAgy.fetchQuotas() {
-                merged[item.id] = item
-            }
-
-            if useShortcut {
-                for cbItem in shortcut.fetchQuotas() {
-                    if let existing = merged[cbItem.id] {
-                        let existingTime = existing.updatedAt ?? .distantPast
-                        let cbTime = cbItem.updatedAt ?? .distantPast
-                        if cbTime > existingTime {
-                            merged[cbItem.id] = cbItem
-                        } else if existing.costSummary == nil, cbItem.costSummary != nil {
-                            merged[cbItem.id] = ProviderQuota(
-                                id: existing.id,
-                                displayName: existing.displayName,
-                                shortName: existing.shortName,
-                                accentHex: existing.accentHex,
-                                shortWindow: existing.shortWindow,
-                                longWindow: existing.longWindow,
-                                costSummary: cbItem.costSummary,
-                                updatedAt: existing.updatedAt,
-                                sourceKind: existing.sourceKind,
-                                taskBadge: existing.taskBadge
-                            )
-                        }
-                    } else {
-                        merged[cbItem.id] = cbItem
-                    }
+        let group = DispatchGroup()
+        for (source, provider) in sources where fetchingSources.insert(source).inserted {
+            group.enter()
+            DispatchQueue.global(qos: .utility).async { [weak self] in
+                let rows = provider.fetchQuotas()
+                DispatchQueue.main.async {
+                    defer { group.leave() }
+                    guard let self else { return }
+                    self.fetchingSources.remove(source)
+                    self.quotaSnapshots.update(source, rows: rows)
+                    self.applyQuotaSnapshots()
                 }
             }
-
-            DispatchQueue.main.async {
-                guard let self else { return }
-                self.applyQuotas(merged)
-                self.isFetchingQuotas = false
-                completion?()
-            }
         }
+        if let completion { group.notify(queue: .main, execute: completion) }
     }
 
-    private func applyQuotas(_ quotasByID: [String: ProviderQuota]) {
-        var updated = quotasByID
-        for id in updated.keys {
-            let pTasks = tasks.filter { $0.providerID == id }
-            updated[id]?.taskBadge = AgentTaskBadge(
-                runningCount: pTasks.filter { $0.status == .running }.count,
-                unreadCompletedCount: pTasks.filter { $0.status == .completedUnread }.count
-            )
-        }
+    private var latestQuotas: [String: ProviderQuota] = [:]
 
-        let ordered = updated.values.sorted { lhs, rhs in
-            let lOrder = ProviderRegistry.metadata(for: lhs.id).sortOrder
-            let rOrder = ProviderRegistry.metadata(for: rhs.id).sortOrder
-            if lOrder != rOrder { return lOrder < rOrder }
-            return lhs.displayName < rhs.displayName
-        }
-
-        if ordered != providers {
-            providers = ordered
-            onLayoutChanged?()
-        }
-        lastUpdated = ordered.compactMap(\.updatedAt).max() ?? Date()
+    private func applyQuotaSnapshots() {
+        latestQuotas = quotaSnapshots.merged(includeShortcut: useCodexBarShortcut)
+        rebuildProviderBadgesAndResize()
+        lastUpdated = latestQuotas.values.compactMap(\.updatedAt).max()
     }
 
     private func rebuildProviderBadgesAndResize() {
-        let updated = providers.map { item -> ProviderQuota in
-            var copy = item
-            let pTasks = tasks.filter { $0.providerID == item.id }
-            copy.taskBadge = AgentTaskBadge(
-                runningCount: pTasks.filter { $0.status == .running }.count,
-                unreadCompletedCount: pTasks.filter { $0.status == .completedUnread }.count
-            )
-            return copy
-        }
+        let updated = ProviderQuota.visibleProviders(quotas: latestQuotas, tasks: tasks)
         if updated != providers {
             providers = updated
             onLayoutChanged?()
@@ -539,7 +492,7 @@ final class HUDStore: ObservableObject {
         // 5s local quota snapshot / rollout log refresh
         quotaPollTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                self?.refreshQuotasAsync(forceDirectCLI: false)
+                self?.refreshQuotasAsync()
             }
         }
         countdownTimer = Timer.scheduledTimer(withTimeInterval: 30.0, repeats: true) { [weak self] _ in

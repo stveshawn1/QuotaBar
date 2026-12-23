@@ -114,12 +114,11 @@ final class DirectCodexQuotaProvider: QuotaDataSource, @unchecked Sendable {
         let readBytes: UInt64 = min(fileSize, 131_072)
         fh.seek(toFileOffset: fileSize - readBytes)
         let data = fh.readDataToEndOfFile()
-        guard let text = String(data: data, encoding: .utf8) else { return nil }
-
-        for line in text.split(separator: "\n").reversed() {
-            guard line.contains("rate_limits"),
-                  let lineData = line.data(using: .utf8),
-                  let obj = try? JSONSerialization.jsonObject(with: lineData) as? [String: Any],
+        // A fixed-size tail may start mid-character. Decode only complete candidate rows.
+        let marker = Data("rate_limits".utf8)
+        for line in data.split(separator: 0x0A).reversed() {
+            guard line.range(of: marker) != nil,
+                  let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
                   let payload = obj["payload"] as? [String: Any],
                   let rl = payload["rate_limits"] as? [String: Any],
                   (rl["primary"] != nil || rl["secondary"] != nil) else {

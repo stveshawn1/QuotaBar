@@ -167,8 +167,8 @@ struct TactileIconButton: View {
 // MARK: - Hover Status Pill (Running + Completed Unread)
 
 private struct StatusPillsCluster: View {
-    let runningCount: Int
-    let unreadCount: Int
+    let badge: AgentTaskBadge
+    let finishedLabel: String
     let isActivePopover: Bool
     var compact: Bool = false
     let onHover: (Bool) -> Void
@@ -176,6 +176,8 @@ private struct StatusPillsCluster: View {
     @State private var isHovered = false
 
     var body: some View {
+        let runningCount = badge.runningCount
+        let finishedCount = badge.completedCount + badge.unreadCompletedCount
         HStack(spacing: 4) {
             if runningCount > 0 {
                 SingleStatusPill(
@@ -184,10 +186,10 @@ private struct StatusPillsCluster: View {
                     highlighted: isHovered || isActivePopover
                 )
             }
-            if unreadCount > 0 {
+            if finishedCount > 0 {
                 SingleStatusPill(
                     isRunning: false,
-                    text: compact ? "\(unreadCount)" : "\(unreadCount) unread",
+                    text: compact ? "\(finishedCount)" : "\(finishedCount) \(finishedLabel)",
                     highlighted: isHovered || isActivePopover
                 )
             }
@@ -274,20 +276,21 @@ struct TaskPopoverContentView: View {
             }
 
             if items.isEmpty {
-                Text("No active or unread tasks")
+                Text("No recent tasks")
                     .font(.system(size: 10.5))
                     .foregroundStyle(.white.opacity(0.5))
                     .padding(.vertical, 4)
-            } else {
-                ForEach(items) { task in
-                    TaskDetailRowView(task: task, now: store.tick) {
-                        store.markTaskRead(task)
-                    }
+            } else if items.count > 5 {
+                ScrollView {
+                    taskRows(items)
                 }
+                .frame(height: 234)
+            } else {
+                taskRows(items)
             }
         }
         .padding(11)
-        .frame(width: 306)
+        .frame(width: 360)
         .background(HUDGlassBackground(tintOpacity: 0.52))
         .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
         .overlay(
@@ -308,9 +311,19 @@ struct TaskPopoverContentView: View {
         .fixedSize()
     }
 
+    private func taskRows(_ items: [AgentTask]) -> some View {
+        VStack(spacing: 7) {
+            ForEach(items) { task in
+                TaskDetailRowView(task: task, now: store.tick) {
+                    store.markTaskRead(task)
+                }
+            }
+        }
+    }
+
     private func titleText(for filterID: String) -> String {
-        if filterID == "all" { return "Active Tasks" }
-        return "\(ProviderRegistry.metadata(for: filterID).displayName) Active Tasks"
+        if filterID == "all" { return "Tasks" }
+        return "\(ProviderRegistry.metadata(for: filterID).displayName) Tasks"
     }
 }
 
@@ -329,14 +342,24 @@ private struct TaskDetailRowView: View {
                 .shadow(color: statusColor.opacity(0.6), radius: 2.5)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(task.title)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.95))
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(task.title)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.95))
+                        .lineLimit(1)
+                    if task.status.isFinished {
+                        Spacer(minLength: 0)
+                        Text(task.updatedAt, format: .dateTime.hour().minute().second())
+                            .font(.system(size: 9, design: .rounded).monospacedDigit())
+                            .foregroundStyle(.white.opacity(0.62))
+                            .fixedSize()
+                    }
+                }
 
                 HStack(spacing: 5) {
-                    Text(task.status == .running ? "Running" : "Unread")
+                    Text(task.status.badgeText)
                         .foregroundStyle(statusColor)
+                        .fixedSize(horizontal: true, vertical: false)
 
                     if let ws = task.workspaceName, !ws.isEmpty {
                         Text("· \(ws)")
@@ -345,8 +368,9 @@ private struct TaskDetailRowView: View {
 
                     if let tok = task.formattedTokens {
                         Text("· \(tok)")
+                            .fixedSize()
                             .foregroundStyle(.white.opacity(0.46))
-                    } else {
+                    } else if !task.status.isFinished {
                         Text("· \(task.relativeAgeText(now: now))")
                             .foregroundStyle(.white.opacity(0.46))
                     }
@@ -355,14 +379,15 @@ private struct TaskDetailRowView: View {
                 .lineLimit(1)
             }
 
-            Spacer(minLength: 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .help("\(task.title)\n\(task.updatedAt.formatted(date: .abbreviated, time: .standard)) · \(task.threadID.suffix(6))")
 
-            if task.status == .completedUnread {
+            if task.status.isFinished {
                 Button(action: onMarkRead) {
                     HStack(spacing: 2.5) {
                         Image(systemName: "checkmark")
                             .font(.system(size: 8, weight: .bold))
-                        Text("Mark read")
+                        Text(task.status == .completed ? "Dismiss" : "Mark read")
                             .font(.system(size: 9.5, weight: .medium))
                     }
                     .foregroundStyle(.white.opacity(0.72))
@@ -372,7 +397,7 @@ private struct TaskDetailRowView: View {
                     .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.6))
                 }
                 .buttonStyle(.plain)
-                .help("Mark this task as read")
+                .help(task.status == .completed ? "Dismiss this task" : "Mark this task as read")
             }
         }
         .padding(.horizontal, 8)
@@ -580,12 +605,10 @@ private struct PillProviderSegment: View {
             .onHover(perform: onHover)
             .help(tooltipText)
 
-            let runCnt = item.taskBadge?.runningCount ?? 0
-            let unreadCnt = item.taskBadge?.unreadCompletedCount ?? 0
-            if runCnt > 0 || unreadCnt > 0 {
+            if let badge = item.taskBadge {
                 StatusPillsCluster(
-                    runningCount: runCnt,
-                    unreadCount: unreadCnt,
+                    badge: badge,
+                    finishedLabel: item.id == "antigravity" ? "unread" : "done",
                     isActivePopover: store.activePopoverProviderID == item.id,
                     compact: true
                 ) { hovering in
@@ -774,12 +797,10 @@ private struct ProviderCardRow: View {
                 }
                 .buttonStyle(.plain)
 
-                let runCnt = item.taskBadge?.runningCount ?? 0
-                let unreadCnt = item.taskBadge?.unreadCompletedCount ?? 0
-                if runCnt > 0 || unreadCnt > 0 {
+                if let badge = item.taskBadge {
                     StatusPillsCluster(
-                        runningCount: runCnt,
-                        unreadCount: unreadCnt,
+                        badge: badge,
+                        finishedLabel: item.id == "antigravity" ? "unread" : "done",
                         isActivePopover: store.activePopoverProviderID == item.id,
                         compact: false
                     ) { hovering in

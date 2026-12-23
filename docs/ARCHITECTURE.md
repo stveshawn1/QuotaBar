@@ -13,7 +13,12 @@ QuotaBar links only against Apple system frameworks (`AppKit`, `SwiftUI`, `Combi
 - `DirectAntigravityQuotaProvider`: Runs `agy usage --json` in the background (cached for 3 minutes, invalidated on manual refresh) to parse Gemini 5-hour and weekly buckets.
 - `DirectCodexQuotaProvider`: Scans the tail of the newest `~/.codex/sessions/**/*.jsonl` files for `rate_limits` events (automatically resetting expired windows to 100%) and sums 30-day token usage from `~/.codex/state_5.sqlite`.
 - `DirectAntigravityTaskProvider`: Queries `~/.gemini/antigravity/conversation_summaries.db` in read-only SQLite mode every 2 seconds, filtering out headless CLI probes (`CORTEX_TRAJECTORY_SOURCE_CLI`) so only interactive conversations appear.
-- `DirectCodexTaskProvider`: Reads active non-archived threads from `~/.codex/state_5.sqlite` and checks rollout tail events to distinguish running vs idle threads.
+- `DirectCodexTaskProvider`: Reads active non-archived threads from `~/.codex/state_5.sqlite` and checks the latest turn in `~/.codex/thread_history_1.sqlite`, falling back to rollout tail events when no recognized status is available. Running turns expire after 10 minutes without thread or rollout activity. Codex uses `thread_read_receipts` before the legacy JSON unread set.
+- `DirectClaudeTaskProvider`: Matches live `~/.claude/sessions/*.json` PIDs to top-level `~/.claude/projects/*/*.jsonl` turns, filtering Esc interrupts, local slash commands, and `Stop` hook progress. A successful final response remains visible after process exit.
+- `DirectCursorTaskProvider`: Reads local `composerData:` entries in Cursor's global `state.vscdb` (shared with Grok Build on macOS), joins `composerHeaders` when available to resolve unread/archived/subagent flags, filters inline `subagentInfo`, and requires an active editor process for running states.
+- `DirectDSHTaskProvider`: Reads `~/.dsh/storages/session_projcache/sessions/*.json` checkpoints, excludes seeded and subagent sessions, and probes `session.lock` via non-acquiring `fcntl(..., F_GETLK, ...)` to clear stale open turns after crashes or interrupts.
+- `QuotaSnapshots` merges independent direct and shortcut results as they arrive. An empty read preserves the last successful result for up to 60 seconds.
+- `ProviderQuota.visibleProviders` combines quota snapshots with active tasks on either refresh, including temporary cards for agents with no quota snapshot.
 
 ### Layer 2: Optional Shortcut Adapter (`CodexBarSnapshotProvider`)
 

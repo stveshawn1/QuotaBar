@@ -98,6 +98,7 @@ struct ScreenshotGenerator {
             )
         ]
 
+        // Render the rounded panels directly. ImageRenderer clips large drop shadows at view bounds.
         // 1. Pill Mode Screenshot (with hovering Task Popover floating cleanly below)
         let pillStore = HUDStore(
             demoProviders: demoProviders,
@@ -109,10 +110,8 @@ struct ScreenshotGenerator {
         let pillStage = ScreenshotBackdrop(width: 820, height: 340, lineCount: 8, label: "Floating Pill Mode · Hover Active Badge for Independent Task Layer") {
             VStack(alignment: .trailing, spacing: 10) {
                 HUDRootView(store: pillStore)
-                    .shadow(color: .black.opacity(0.45), radius: 22, y: 10)
 
                 TaskPopoverContentView(store: pillStore)
-                    .shadow(color: .black.opacity(0.55), radius: 24, y: 12)
                     .padding(.trailing, 38)
             }
         }
@@ -129,10 +128,8 @@ struct ScreenshotGenerator {
         let cardStage = ScreenshotBackdrop(width: 820, height: 420, label: "Expanded Card Mode  ·  Adjacent Hover Overlay (Main Card Never Shifts)") {
             HStack(alignment: .bottom, spacing: 14) {
                 HUDRootView(store: cardStore)
-                    .shadow(color: .black.opacity(0.48), radius: 24, y: 12)
 
                 TaskPopoverContentView(store: cardStore)
-                    .shadow(color: .black.opacity(0.55), radius: 24, y: 12)
                     .padding(.bottom, 16)
             }
         }

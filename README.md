@@ -47,11 +47,15 @@ During active work, QuotaBar stays collapsed as a single frosted capsule anchore
 
 ### 2. Live Running & Native Unread Task Overlay
 
-QuotaBar polls local read-only state every **1.5 seconds** and surfaces active badges directly beside each tool:
+QuotaBar checks local data every **1.5 seconds** for Codex, Claude Code, Cursor / Grok Build, DeepSeek Harness (DSH), and Antigravity. A task can appear even when no quota is available. Hover its badge to see details. Lists longer than five tasks scroll inside the popover.
 
-- **Blue pill (`● 1 running`)**: Tasks currently executing in the background.
-- **Green pill (`✓ 1 unread`)**: Tasks that finished and have not yet been viewed.
-- **Native read-state sync**: QuotaBar reads Antigravity's `annotations/<id>.pbtxt` (`last_user_view_time`) and Codex Desktop's `electron-thread-read-state-v1` directly. The moment you open a finished conversation inside Antigravity or Codex and clear its dot there, QuotaBar clears its unread badge automatically within ~1.5 seconds.
+- **Blue pill (`● 1 running`)** shows active tasks.
+- **Green pill (`✓ 1 done`)** includes successful turns for two minutes and unread completions for up to seven days. The popover distinguishes **Completed** from **Unread**. Dismiss and Mark read affect QuotaBar only.
+- **Codex** monitors interactive sessions and excludes noninteractive `codex exec` jobs, automations and subagents. It reads the latest turn and per-thread read receipt, falling back to the rollout log and Desktop unread JSON on older versions.
+- **Claude Code** checks live session processes and project transcripts in `~/.claude`. Esc interrupts, local slash commands, and `Stop` hook progress do not keep the badge running. It has no native unread indicator here, and covers local Claude Code sessions rather than Claude web chats.
+- **Cursor / Grok Build** reads the latest 64 locally saved composers in the default macOS profile, excluding subagents and stale generating rows when neither editor is running. Because Grok Build shares Cursor's profile on macOS, QuotaBar attributes tasks to whichever editor is active (preserving Grok Build after exit for finished tasks). Remote agents and other profiles are outside this monitor.
+- **DeepSeek Harness (DSH)** reads projection checkpoints in `~/.dsh/storages/session_projcache/sessions/`, excludes inherited and subagent sessions, and checks `session.lock` via read-only `F_GETLK` so crashed or interrupted turns clear immediately.
+- **Antigravity** retains its green unread badge and native annotation sync.
 - **Independent floating layer**: Hovering a badge pops a separate `TaskPopoverPanel` adjacent to the badge (below/above in Pill mode, left/right in Card mode) so the main HUD never resizes or jumps around.
 
 ### 3. Expanded Card Mode & Tactile Controls
@@ -74,7 +78,7 @@ Data collection is cleanly decoupled into three layers:
 
 | Layer | Requirement | Local Sources Read (Strictly Read-Only) | What It Provides |
 | :--- | :--- | :--- | :--- |
-| **Standalone Direct (Works Out of the Box)** | None beyond the AI tools you already use (`agy` CLI and/or Codex Desktop/CLI) | `agy usage --json`<br>`~/.codex/sessions/**/*.jsonl`<br>`~/.codex/state_5.sqlite`<br>`~/.codex/.codex-global-state.json`<br>`~/.gemini/antigravity/conversation_summaries.db`<br>`~/.gemini/antigravity/annotations/*.pbtxt` | Full Codex & Antigravity 5h/weekly quotas, reset countdowns, 30-day Codex token totals, 1.5s live running/unread task sync |
+| **Standalone Direct (Works Out of the Box)** | None beyond the AI tools you already use (`agy` CLI, Codex, Claude Code, Cursor / Grok Build, or DSH) | `agy usage --json`<br>`~/.codex/sessions/**/*.jsonl`<br>`~/.codex/state_5.sqlite`<br>`~/.codex/thread_history_1.sqlite`<br>`~/.codex/.codex-global-state.json`<br>`~/.claude/sessions/*.json` & `~/.claude/projects/*/*.jsonl`<br>`~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`<br>`~/.dsh/storages/session_projcache/sessions/*.json` & `session.lock`<br>`~/.gemini/antigravity/conversation_summaries.db`<br>`~/.gemini/antigravity/annotations/*.pbtxt` | Full Codex & Antigravity 5h/weekly quotas, reset countdowns, 30-day Codex token totals, 1.5s live running/unread task sync across all supported harnesses |
 | **CodexBar Shortcut (Optional Toggle)** | Optional local [CodexBar](https://github.com/steipete/CodexBar) (`brew install --cask codexbar`) | `~/Library/Group Containers/*codexbar*/widget-snapshot.json` | Extra providers (Claude, Cursor, Copilot, Gemini, DeepSeek, Kimi, Qwen, etc.) and 30-day USD cost estimates. Toggle off anytime for 100% standalone operation |
 | **Companion Pet (Optional Toggle)** | Optional local pet under `~/.codex/pets/` | `~/.codex/pets/*/pet.json` + `spritesheet.webp` | Animated companion mascot; never patches `ChatGPT.app`, falls back gracefully if absent |
 
