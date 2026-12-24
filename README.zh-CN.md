@@ -27,7 +27,37 @@ https://github.com/user-attachments/assets/699b1d6c-7092-4baf-9ba8-c28d7dae516f
 
 ## 安装
 
-适用于 macOS 14 及以上版本，支持 Apple 芯片和 Intel Mac。若尚未安装 Apple 命令行工具，请先运行 `xcode-select --install`。
+适用于 **macOS 14 及以上版本**，提供 Apple 芯片与 Intel 通用包（Universal），**无需安装 Xcode 或手动编译**。
+
+### 方式一：一行命令直接安装（推荐）
+
+自动下载最新 GitHub Release 通用包、校验 SHA-256、安装到 `/Applications/QuotaBar.app` 并启动：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/stveshawn1/QuotaBar/main/scripts/install.sh | bash
+```
+
+### 方式二：直接交给 AI Agent 安装
+
+把下面这句话发给你的 Codex、Claude Code、Antigravity 或 Cursor：
+
+```text
+查看 https://github.com/stveshawn1/QuotaBar 的 scripts/install.sh，帮我下载最新 Universal Release 并安装启动 QuotaBar 到 /Applications/QuotaBar.app。
+```
+
+### 方式三：手动下载压缩包
+
+前往 [GitHub Releases](https://github.com/stveshawn1/QuotaBar/releases/latest) 下载 `QuotaBar-<版本>-macos-universal.zip`，解压后拖入「应用程序（`/Applications`）」。
+
+> **首次打开说明**：当前开源版本采用本地自签名，尚未购买 Apple 公证。通过浏览器下载压缩包首次打开若被 macOS Gatekeeper 拦截，可在「系统设置 → 隐私与安全性」点「仍要打开」，或在终端运行：
+> ```bash
+> xattr -dr com.apple.quarantine /Applications/QuotaBar.app && open -a QuotaBar
+> ```
+> （使用方式一 `curl` 命令安装不会触发浏览器隔离拦截。）
+
+### 方式四：从源码本地编译
+
+如希望自行编译（需先安装 Apple 命令行工具 `xcode-select --install`）：
 
 ```bash
 git clone https://github.com/stveshawn1/QuotaBar.git

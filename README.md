@@ -111,12 +111,39 @@ This runs unit tests and executes only `DirectCodexQuotaProvider`, `DirectAntigr
 
 ## Installation
 
-### Prerequisites
+Requires **macOS 14 (Sonoma) or later** (Universal binary: Apple Silicon & Intel Macs both supported).
 
-- **macOS 14 (Sonoma) or later** (Apple Silicon and Intel Macs both supported)
-- **Apple Command Line Tools** (run `xcode-select --install` if `swiftc` is not installed yet)
+### Option 1: One-Command Install (Recommended — No Xcode Needed)
 
-### Build, Install & Launch (3 Commands)
+Downloads the latest Universal `.zip` from GitHub Releases, verifies its SHA-256 checksum, installs `/Applications/QuotaBar.app`, and launches it:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/stveshawn1/QuotaBar/main/scripts/install.sh | bash
+```
+
+### Option 2: Let Your AI Agent Install It
+
+Paste this into Codex, Claude Code, Antigravity, or Cursor:
+
+```text
+Inspect scripts/install.sh in https://github.com/stveshawn1/QuotaBar, then install and launch the latest QuotaBar Universal macOS release into /Applications/QuotaBar.app (falling back to ./build.sh --install --run if no release matches).
+```
+
+### Option 3: Download from GitHub Releases
+
+1. Download `QuotaBar-<version>-macos-universal.zip` from [GitHub Releases](https://github.com/stveshawn1/QuotaBar/releases/latest).
+2. Unzip and drag `QuotaBar.app` into `/Applications`.
+3. **First-launch note (unsigned open-source build):** QuotaBar is currently ad-hoc signed rather than Apple-notarized. If you download the `.zip` in a browser and macOS Gatekeeper blocks the first launch, either open **System Settings → Privacy & Security → Open Anyway**, or run:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/QuotaBar.app && open -a QuotaBar
+```
+
+*(Using Option 1 via `curl` does not attach a browser quarantine flag.)*
+
+### Option 4: Build from Source
+
+Requires Apple Command Line Tools (`xcode-select --install` if `swiftc` is not installed yet):
 
 ```bash
 git clone https://github.com/stveshawn1/QuotaBar.git
@@ -133,14 +160,6 @@ make run          # Compile, install to /Applications/QuotaBar.app, and launch
 make test         # Run unit test suite
 make release-zip  # Build Universal (arm64 + x86_64) .zip + SHA256 under .build/
 make uninstall    # Quit QuotaBar and remove /Applications/QuotaBar.app + LaunchAgent
-```
-
-### AI Agent Install Prompt
-
-Copy this into Antigravity, Codex, or Claude Code:
-
-```text
-Read AGENTS.md in this repository, run ./scripts/test.sh, then build and install QuotaBar via ./build.sh --install --run.
 ```
 
 ## Architecture

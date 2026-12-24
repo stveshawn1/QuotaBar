@@ -96,7 +96,7 @@ if $DO_ZIP; then
   ZIP_PATH="$BUILD_DIR/QuotaBar-${VERSION}-macos-${ARCH_TAG}.zip"
   rm -f "$ZIP_PATH"
   ditto -c -k --keepParent "$APP_BUNDLE" "$ZIP_PATH"
-  shasum -a 256 "$ZIP_PATH" > "${ZIP_PATH}.sha256"
+  (cd "$BUILD_DIR" && shasum -a 256 "$(basename "$ZIP_PATH")" > "${ZIP_PATH}.sha256")
   echo "Packaged: $ZIP_PATH"
 fi
 

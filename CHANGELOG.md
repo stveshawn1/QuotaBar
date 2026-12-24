@@ -2,6 +2,19 @@
 
 All notable changes to QuotaBar are documented here.
 
+## [1.2.0] - 2026-12-24
+
+### Added
+- One-command zero-compile macOS installer (`scripts/install.sh`) that downloads the latest Universal Release `.zip`, verifies its SHA-256 checksum, installs `/Applications/QuotaBar.app`, and launches it automatically.
+- QuotaBar `Q` app icon and default leading mark, with one-click switching between the logo and companion pets.
+- Weekly-only default HUD mode with a persistent **Show 5h alongside Weekly** toggle in both the right-click and menu bar menus.
+- Embedded inline English and Simplified Chinese 30-second demo videos in `README.md` and `README.zh-CN.md`.
+
+### Changed
+- Generalized `QuotaSnapshots` (`SourceKey`) and `HUDStore.directQuotaSources` into a pluggable protocol array matching `TaskDataSource`, with `QuotaDataSource.invalidateCache()` default protocol support.
+- Updated dual-theme architecture SVGs and documentation to reflect the pluggable multi-harness `TaskDataSource` / `QuotaDataSource` / `ProviderRegistry` design and 1.5s task sync loop.
+- Expanded automated unit test suite to 80 passing tests.
+
 ## [1.1.0] - 2026-12-23
 
 ### Added

@@ -5,6 +5,9 @@ Machine-first guide for coding agents working in `QuotaBar`.
 ## Commands
 
 ```bash
+# One-command install from latest GitHub Release (no Xcode needed)
+curl -fsSL https://raw.githubusercontent.com/stveshawn1/QuotaBar/main/scripts/install.sh | bash
+
 # Build local app bundle (.build/QuotaBar.app)
 ./build.sh
 
