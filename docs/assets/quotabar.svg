@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100"><defs>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#6FE6DF"/><stop offset="1" stop-color="#29BCBC"/></linearGradient>
+ <path id="q" d="M58 85.76A41 41 0 1 1 81.5 69.61L74.4 61.5H70A26.5 26.5 0 1 0 47.5 72.5ZM52.5 65H72L94 91H74.5Z"/>
+</defs>
+<use href="#q" y="2.2" fill="#062C37" opacity=".55"/>
+<use href="#q" fill="url(#sea)" stroke="#ABFFF7" stroke-opacity=".72" stroke-width=".85" stroke-linejoin="round"/></svg>

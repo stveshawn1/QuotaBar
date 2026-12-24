@@ -28,14 +28,15 @@ final class HUDStore: ObservableObject {
     @Published var isPetHovered: Bool = false
     @Published private(set) var isPetCelebrating: Bool = false
 
-    @Published var petEnabled: Bool {
+    @Published private(set) var petEnabled: Bool {
         didSet {
+            isPetHovered = false
             UserDefaults.standard.set(petEnabled, forKey: Keys.petEnabled)
             onLayoutChanged?()
         }
     }
 
-    @Published var selectedPetID: String {
+    @Published private var selectedPetID: String {
         didSet {
             UserDefaults.standard.set(selectedPetID, forKey: Keys.selectedPetID)
             loadSelectedPetAtlas()
@@ -48,6 +49,14 @@ final class HUDStore: ObservableObject {
             UserDefaults.standard.set(useCodexBarShortcut, forKey: Keys.useCodexBarShortcut)
             applyQuotaSnapshots()
             refreshQuotasAsync()
+        }
+    }
+
+    @Published var showFiveHour: Bool {
+        didSet {
+            UserDefaults.standard.set(showFiveHour, forKey: Keys.showFiveHour)
+            closeTaskPopover()
+            onLayoutChanged?()
         }
     }
 
@@ -108,6 +117,7 @@ final class HUDStore: ObservableObject {
     private var lastCursorFamilyEditor: DirectCursorTaskProvider.Editor = .cursor
 
     private enum Keys {
+        static let showFiveHour = "QuotaBar.showFiveHour"
         static let layoutMode = "QuotaBar.layoutMode"
         static let opacityPreset = "QuotaBar.opacityPreset"
         static let floatAboveFullScreen = "QuotaBar.floatAboveFullScreen"
@@ -131,7 +141,8 @@ final class HUDStore: ObservableObject {
         self.opacityPreset = savedOpacity.flatMap(HUDOpacityPreset.init(rawValue:)) ?? .balanced
 
         self.floatAboveFullScreen = UserDefaults.standard.object(forKey: Keys.floatAboveFullScreen) as? Bool ?? true
-        self.petEnabled = UserDefaults.standard.object(forKey: Keys.petEnabled) as? Bool ?? true
+        self.petEnabled = UserDefaults.standard.bool(forKey: Keys.petEnabled)
+        self.showFiveHour = UserDefaults.standard.bool(forKey: Keys.showFiveHour)
         self.useCodexBarShortcut = UserDefaults.standard.object(forKey: Keys.useCodexBarShortcut) as? Bool ?? true
         self.selectedPetID = UserDefaults.standard.string(forKey: Keys.selectedPetID) ?? ""
         self.launchAtLogin = FileManager.default.fileExists(atPath: Self.launchAgentURL.path)
@@ -148,11 +159,13 @@ final class HUDStore: ObservableObject {
         demoTasks: [AgentTask],
         layoutMode: HUDLayoutMode,
         activePopoverProviderID: String? = nil,
+        showFiveHour: Bool = false,
         petEnabled: Bool = false
     ) {
         self.layoutMode = layoutMode
         self.opacityPreset = .solid
         self.floatAboveFullScreen = true
+        self.showFiveHour = showFiveHour
         self.petEnabled = petEnabled
         self.useCodexBarShortcut = true
         self.selectedPetID = ""
@@ -309,9 +322,24 @@ final class HUDStore: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.15, execute: work)
     }
 
+    func togglePet() {
+        petChoice = petEnabled ? nil : activePetAtlas?.descriptor.id
+    }
+
+    var petChoice: String? {
+        get { petEnabled ? activePetAtlas?.descriptor.id : nil }
+        set {
+            if let id = newValue {
+                guard availablePets.contains(where: { $0.id == id }) else { return }
+                if selectedPetID != id { selectedPetID = id }
+            }
+            petEnabled = newValue != nil && activePetAtlas != nil
+        }
+    }
+
     func discoverAndLoadPets() {
         availablePets = PetDiscovery.discoverInstalledPets()
-        if selectedPetID.isEmpty, let first = availablePets.first {
+        if !availablePets.contains(where: { $0.id == selectedPetID }), let first = availablePets.first {
             selectedPetID = first.id
         } else {
             loadSelectedPetAtlas()
@@ -319,8 +347,9 @@ final class HUDStore: ObservableObject {
     }
 
     private func loadSelectedPetAtlas() {
-        let target = availablePets.first(where: { $0.id == selectedPetID }) ?? availablePets.first
+        let target = availablePets.first(where: { $0.id == selectedPetID })
         activePetAtlas = target.flatMap { PetSpriteAtlas(descriptor: $0) }
+        if activePetAtlas == nil && petEnabled { petEnabled = false }
     }
 
     // MARK: - Layout & Refresh

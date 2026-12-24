@@ -72,8 +72,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
-            button.image = NSImage(systemSymbolName: "gauge.with.dots.needle.67percent", accessibilityDescription: "QuotaBar")
-            button.image?.isTemplate = true
+            if let url = Bundle.main.url(forResource: "Brand-ProviderIcon-quotabar", withExtension: "png", subdirectory: "Icons"),
+               let mark = NSImage(contentsOf: url) {
+                mark.size = NSSize(width: 18, height: 18)
+                mark.isTemplate = true
+                button.image = mark
+            } else {
+                button.title = "Q"
+            }
+            button.setAccessibilityLabel("QuotaBar")
         }
         let menu = NSMenu()
         menu.delegate = self
@@ -104,8 +111,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.orderFrontRegardless()
     }
 
-    @objc private func togglePet() {
-        store.petEnabled.toggle()
+    @objc private func toggleFiveHour() {
+        store.showFiveHour.toggle()
     }
 
     @objc private func toggleCodexBarShortcut() {
@@ -134,8 +141,12 @@ extension AppDelegate: NSMenuDelegate {
         menu.addItem(withTitle: "Refresh Quotas & Tasks", action: #selector(refreshNow), keyEquivalent: "r")
         menu.addItem(withTitle: "Reset Position (Top-Right)", action: #selector(resetPosition), keyEquivalent: "")
 
-        let petItem = NSMenuItem(title: "Show Companion Pet", action: #selector(togglePet), keyEquivalent: "")
-        petItem.state = store.petEnabled ? .on : .off
+        let quotaItem = NSMenuItem(title: "Show 5h alongside Weekly", action: #selector(toggleFiveHour), keyEquivalent: "")
+        quotaItem.state = store.showFiveHour ? .on : .off
+        menu.addItem(quotaItem)
+
+        let petItem = NSMenuItem(title: "Pet", action: nil, keyEquivalent: "")
+        petItem.submenu = store.makePetMenu()
         menu.addItem(petItem)
 
         let shortcutItem = NSMenuItem(title: "Use CodexBar Optional Shortcut", action: #selector(toggleCodexBarShortcut), keyEquivalent: "")

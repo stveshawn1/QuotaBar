@@ -76,7 +76,7 @@ enum TactileHoverEffect {
 }
 
 struct TactileIconButton: View {
-    let systemName: String
+    let icon: Image
     let tooltip: String
     var size: CGFloat = 24
     var iconSize: CGFloat = 10.5
@@ -91,8 +91,9 @@ struct TactileIconButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemName)
+            icon
                 .font(.system(size: iconSize, weight: .semibold))
+                .frame(width: iconSize, height: iconSize)
                 .foregroundStyle(iconColor)
                 .rotationEffect(rotationAngle)
                 .offset(y: hoverOffsetY)
@@ -115,6 +116,7 @@ struct TactileIconButton: View {
                 NSCursor.pop()
             }
         }
+        .accessibilityLabel(tooltip)
         .help(tooltip)
     }
 
@@ -168,7 +170,6 @@ struct TactileIconButton: View {
 
 private struct StatusPillsCluster: View {
     let badge: AgentTaskBadge
-    let finishedLabel: String
     let isActivePopover: Bool
     var compact: Bool = false
     let onHover: (Bool) -> Void
@@ -189,7 +190,7 @@ private struct StatusPillsCluster: View {
             if finishedCount > 0 {
                 SingleStatusPill(
                     isRunning: false,
-                    text: compact ? "\(finishedCount)" : "\(finishedCount) \(finishedLabel)",
+                    text: compact ? "\(finishedCount)" : "\(finishedCount) done",
                     highlighted: isHovered || isActivePopover
                 )
             }
@@ -440,6 +441,57 @@ struct HUDRootView: View {
     }
 }
 
+// Draw the small HUD mark at display resolution using the 100-unit grid in docs/assets/quotabar.svg.
+struct QuotaBarMark: View {
+    var body: some View {
+        Canvas { context, size in
+            let scale = min(size.width, size.height) / 100
+            context.scaleBy(x: scale, y: scale)
+            let center = CGPoint(x: 48, y: 46)
+            var q = Path()
+            q.addArc(center: center, radius: 41, startAngle: .degrees(76), endAngle: .degrees(35), clockwise: false)
+            q.addLine(to: CGPoint(x: 74.4, y: 61.5))
+            q.addArc(center: center, radius: 26.5, startAngle: .degrees(36), endAngle: .degrees(91), clockwise: true)
+            q.closeSubpath()
+            q.move(to: CGPoint(x: 52.5, y: 65))
+            q.addLine(to: CGPoint(x: 72, y: 65))
+            q.addLine(to: CGPoint(x: 94, y: 91))
+            q.addLine(to: CGPoint(x: 74.5, y: 91))
+            q.closeSubpath()
+
+            let sea = Gradient(colors: [Color(hex: 0x6FE6DF), Color(hex: 0x29BCBC)])
+            context.fill(q, with: .linearGradient(sea, startPoint: .zero, endPoint: CGPoint(x: 0, y: 91)))
+            context.stroke(q, with: .color(Color(hex: 0xABFFF7).opacity(0.6)), style: StrokeStyle(lineWidth: 1, lineJoin: .round))
+        }
+        .shadow(color: .black.opacity(0.35), radius: 0.6, y: 0.6)
+    }
+}
+
+private struct IdentitySlot: View {
+    @ObservedObject var store: HUDStore
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            if store.petEnabled {
+                PetSpriteView(
+                    atlas: store.activePetAtlas,
+                    state: store.petAnimationState,
+                    size: CGSize(width: size - 4, height: size - 4),
+                    onTap: { store.petClicked() },
+                    onHoverChange: { store.isPetHovered = $0 }
+                )
+                .help(store.petStatusDescription)
+            } else {
+                QuotaBarMark()
+                    .frame(width: size - 6, height: size - 6)
+                    .accessibilityLabel("QuotaBar")
+            }
+        }
+        .frame(width: size, height: size)
+    }
+}
+
 // MARK: - Compact Pill Mode
 
 private struct PillHUDView: View {
@@ -448,20 +500,10 @@ private struct PillHUDView: View {
 
     var body: some View {
         HStack(spacing: 7) {
-            if store.petEnabled {
-                PetSpriteView(
-                    atlas: store.activePetAtlas,
-                    state: store.petAnimationState,
-                    size: CGSize(width: 28, height: 30),
-                    onTap: { store.petClicked() },
-                    onHoverChange: { store.isPetHovered = $0 }
-                )
-                .help(store.petStatusDescription)
-
-                Rectangle()
-                    .fill(Color.white.opacity(0.12))
-                    .frame(width: 1, height: 16)
-            }
+            IdentitySlot(store: store, size: 28)
+            Rectangle()
+                .fill(Color.white.opacity(0.12))
+                .frame(width: 1, height: 16)
 
             if store.providers.isEmpty {
                 HStack(spacing: 6) {
@@ -509,7 +551,7 @@ private struct PillHUDView: View {
 
             HStack(spacing: 4) {
                 TactileIconButton(
-                    systemName: store.justRefreshed ? "checkmark" : "arrow.clockwise",
+                    icon: Image(systemName: store.justRefreshed ? "checkmark" : "arrow.clockwise"),
                     tooltip: store.justRefreshed ? "Refreshed" : "Refresh quotas & tasks",
                     size: 22,
                     iconSize: 9.5,
@@ -521,7 +563,7 @@ private struct PillHUDView: View {
                 }
 
                 TactileIconButton(
-                    systemName: "chevron.down",
+                    icon: Image(systemName: "chevron.down"),
                     tooltip: "Expand card view",
                     size: 22,
                     iconSize: 9.5,
@@ -532,7 +574,7 @@ private struct PillHUDView: View {
                 }
             }
         }
-        .padding(.leading, store.petEnabled ? 6 : 10)
+        .padding(.leading, 7)
         .padding(.trailing, 7)
         .padding(.vertical, 5)
         .background(HUDGlassBackground(tintOpacity: 0.38))
@@ -571,7 +613,7 @@ private struct PillProviderSegment: View {
                         .lineLimit(1)
                         .fixedSize()
 
-                    if let shortWin = item.shortWindow {
+                    if store.showFiveHour, let shortWin = item.shortWindow {
                         MetricChip(
                             prefix: "5h",
                             percent: shortWin.clampedPercentLeft,
@@ -583,7 +625,7 @@ private struct PillProviderSegment: View {
                         MetricChip(
                             prefix: "W",
                             percent: longWin.clampedPercentLeft,
-                            prominent: item.shortWindow == nil
+                            prominent: !store.showFiveHour || item.shortWindow == nil
                         )
                     }
                 }
@@ -608,7 +650,6 @@ private struct PillProviderSegment: View {
             if let badge = item.taskBadge {
                 StatusPillsCluster(
                     badge: badge,
-                    finishedLabel: item.id == "antigravity" ? "unread" : "done",
                     isActivePopover: store.activePopoverProviderID == item.id,
                     compact: true
                 ) { hovering in
@@ -621,7 +662,7 @@ private struct PillProviderSegment: View {
 
     private var tooltipText: String {
         var lines = ["Click to open \(item.displayName) (source: \(item.sourceKind.rawValue))"]
-        if let s = item.shortWindow {
+        if store.showFiveHour, let s = item.shortWindow {
             lines.append("5-hour: \(Int(s.clampedPercentLeft.rounded()))% left · resets in \(s.formattedCountdown)")
         }
         if let w = item.longWindow {
@@ -668,16 +709,7 @@ private struct CardHUDView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                if store.petEnabled {
-                    PetSpriteView(
-                        atlas: store.activePetAtlas,
-                        state: store.petAnimationState,
-                        size: CGSize(width: 34, height: 36),
-                        onTap: { store.petClicked() },
-                        onHoverChange: { store.isPetHovered = $0 }
-                    )
-                    .help(store.petStatusDescription)
-                }
+                IdentitySlot(store: store, size: 36)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text("QuotaBar")
@@ -696,19 +728,20 @@ private struct CardHUDView: View {
 
                 HStack(spacing: 5) {
                     TactileIconButton(
-                        systemName: "pawprint.fill",
-                        tooltip: store.petEnabled ? "Hide companion pet" : "Show companion pet",
+                        icon: Image.companion.resizable(),
+                        tooltip: store.petEnabled ? "Show QuotaBar logo" : "Show pet",
                         size: 24,
-                        iconSize: 9.5,
-                        tint: Color(hex: 0xFBBF24),
+                        iconSize: 14,
+                        tint: store.petEnabled ? Color(hex: 0x48D5D1) : .white,
                         isActive: store.petEnabled,
                         hoverEffect: .subtleLift
                     ) {
-                        store.petEnabled.toggle()
+                        store.togglePet()
                     }
+                    .disabled(store.activePetAtlas == nil)
 
                     TactileIconButton(
-                        systemName: store.justRefreshed ? "checkmark" : "arrow.clockwise",
+                        icon: Image(systemName: store.justRefreshed ? "checkmark" : "arrow.clockwise"),
                         tooltip: store.justRefreshed ? "Refreshed" : "Refresh quotas & tasks",
                         size: 24,
                         iconSize: 10,
@@ -720,7 +753,7 @@ private struct CardHUDView: View {
                     }
 
                     TactileIconButton(
-                        systemName: "chevron.up",
+                        icon: Image(systemName: "chevron.up"),
                         tooltip: "Collapse to pill",
                         size: 24,
                         iconSize: 10,
@@ -800,7 +833,6 @@ private struct ProviderCardRow: View {
                 if let badge = item.taskBadge {
                     StatusPillsCluster(
                         badge: badge,
-                        finishedLabel: item.id == "antigravity" ? "unread" : "done",
                         isActivePopover: store.activePopoverProviderID == item.id,
                         compact: false
                     ) { hovering in
@@ -826,7 +858,7 @@ private struct ProviderCardRow: View {
                 .buttonStyle(.plain)
             }
 
-            if let shortWin = item.shortWindow {
+            if store.showFiveHour, let shortWin = item.shortWindow {
                 QuotaProgressBarRow(window: shortWin, title: "5-hour")
             }
 
@@ -932,22 +964,15 @@ private struct HUDContextMenu: View {
 
         Divider()
 
-        Toggle("Show Companion Pet", isOn: $store.petEnabled)
-
-        if !store.availablePets.isEmpty {
-            Menu("Pet Skin") {
+        Toggle("Show 5h alongside Weekly", isOn: $store.showFiveHour)
+        Menu("Pet") {
+            Picker("Pet", selection: $store.petChoice) {
+                Text("Default (QuotaBar)").tag(String?.none)
                 ForEach(store.availablePets) { pet in
-                    Button {
-                        store.selectedPetID = pet.id
-                    } label: {
-                        if store.selectedPetID == pet.id {
-                            Label(pet.displayName, systemImage: "checkmark")
-                        } else {
-                            Text(pet.displayName)
-                        }
-                    }
+                    Text(pet.displayName).tag(Optional(pet.id))
                 }
             }
+            .pickerStyle(.inline)
         }
 
         Toggle("Use CodexBar Optional Shortcut", isOn: $store.useCodexBarShortcut)
@@ -989,5 +1014,24 @@ private struct HUDContextMenu: View {
         Button("Quit QuotaBar") {
             NSApp.terminate(nil)
         }
+    }
+}
+
+extension HUDStore {
+    func makePetMenu() -> NSMenu {
+        let menu = NSMenu(title: "Pet")
+        func add(_ name: String, id: String?) {
+            let item = menu.addItem(withTitle: name, action: #selector(choosePet(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = id
+            item.state = petChoice == id ? .on : .off
+        }
+        add("Default (QuotaBar)", id: nil)
+        for pet in availablePets { add(pet.displayName, id: pet.id) }
+        return menu
+    }
+
+    @objc private func choosePet(_ sender: NSMenuItem) {
+        petChoice = sender.representedObject as? String
     }
 }

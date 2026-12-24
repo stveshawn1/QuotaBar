@@ -96,8 +96,8 @@ enum AgentTaskState: String, Equatable, Comparable {
     var badgeText: String {
         switch self {
         case .running: return "Running"
-        case .completedUnread: return "Unread"
-        case .completed: return "Completed"
+        case .completedUnread: return "Done · Unread"
+        case .completed: return "Done"
         case .idle: return "Recent"
         }
     }

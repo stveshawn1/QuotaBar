@@ -385,6 +385,8 @@ struct QuotaBarTestRunner {
     }
 
     static func testAgentTaskSortingOrder() {
+        expect(AgentTaskState.completed.badgeText == "Done", "Finished tasks share the same status")
+        expect(AgentTaskState.completedUnread.badgeText == "Done · Unread", "Unread is extra detail on a finished task")
         expect(AgentTaskState.running < AgentTaskState.completedUnread, "Running sorts before unread completed")
         expect(AgentTaskState.completedUnread < AgentTaskState.idle, "Unread completed sorts before idle")
     }

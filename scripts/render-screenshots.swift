@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Renders authentic 2x Retina screenshots of the actual QuotaBar SwiftUI views
+/// Renders authentic 3x Retina screenshots of the actual QuotaBar SwiftUI views
 /// seeded with realistic, sanitized demo data (never personal user transcripts).
 @MainActor
 @main
@@ -123,8 +123,20 @@ struct ScreenshotGenerator {
             demoTasks: demoTasks,
             layoutMode: .card,
             activePopoverProviderID: "antigravity",
+            showFiveHour: true,
             petEnabled: false
         )
+        func measure(_ mode: HUDLayoutMode, detailed: Bool = false, pet: Bool = false) -> CGSize {
+            let store = HUDStore(demoProviders: demoProviders, demoTasks: demoTasks,
+                                 layoutMode: mode, showFiveHour: detailed, petEnabled: pet)
+            return NSHostingView(rootView: HUDRootView(store: store)).fittingSize
+        }
+        for mode in [HUDLayoutMode.pill, .card] {
+            precondition(measure(mode) == measure(mode, pet: true), "Logo and pet must share one slot")
+        }
+        precondition(measure(.pill).width < measure(.pill, detailed: true).width)
+        precondition(measure(.card).height < measure(.card, detailed: true).height)
+
         let cardStage = ScreenshotBackdrop(width: 820, height: 420, label: "Expanded Card Mode  ·  Adjacent Hover Overlay (Main Card Never Shifts)") {
             HStack(alignment: .bottom, spacing: 14) {
                 HUDRootView(store: cardStore)

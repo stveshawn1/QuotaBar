@@ -27,7 +27,7 @@ struct PetSpriteView: View {
                         .frame(width: size.width, height: size.height)
                 } else {
                     // Graceful built-in fallback mascot when no ~/.codex/pets spritesheet is installed.
-                    Image(systemName: fallbackSymbol)
+                    fallbackIcon
                         .font(.system(size: size.width * 0.52, weight: .semibold))
                         .foregroundStyle(fallbackColor)
                         .frame(width: size.width, height: size.height)
@@ -72,12 +72,12 @@ struct PetSpriteView: View {
         return frames[frameIndex % frames.count]
     }
 
-    private var fallbackSymbol: String {
+    @ViewBuilder private var fallbackIcon: some View {
         switch state {
-        case .running: return "bolt.heart.fill"
-        case .failed:  return "exclamationmark.triangle.fill"
-        case .jumping: return "sparkles"
-        default:       return "pawprint.fill"
+        case .running: Image(systemName: "bolt.heart.fill")
+        case .failed:  Image(systemName: "exclamationmark.triangle.fill")
+        case .jumping: Image(systemName: "sparkles")
+        default:       Image.companion.resizable().frame(width: size.width * 0.7, height: size.height * 0.7)
         }
     }
 
@@ -85,7 +85,7 @@ struct PetSpriteView: View {
         switch state {
         case .failed:  return Color(red: 0.98, green: 0.38, blue: 0.38)
         case .running: return Color(red: 0.35, green: 0.75, blue: 1.0)
-        default:       return Color(red: 0.98, green: 0.78, blue: 0.34)
+        default:       return Color(hex: 0x48D5D1)
         }
     }
 

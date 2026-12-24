@@ -82,6 +82,7 @@ else
 fi
 
 cp "$ROOT_DIR/Resources/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
+cp "$ROOT_DIR/Resources/QuotaBar.icns" "$APP_BUNDLE/Contents/Resources/"
 if [ -d "$ROOT_DIR/Resources/Icons" ]; then
   rm -rf "$APP_BUNDLE/Contents/Resources/Icons"
   cp -R "$ROOT_DIR/Resources/Icons" "$APP_BUNDLE/Contents/Resources/Icons"

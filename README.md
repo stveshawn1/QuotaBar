@@ -1,5 +1,6 @@
 <div align="center">
 
+<img src="docs/assets/QuotaBar.png" width="104" alt="QuotaBar icon" />
 <h1>QuotaBar</h1>
 
 <p><strong>Always-on-top macOS floating HUD for AI coding quotas and live task status.</strong><br />
@@ -41,7 +42,8 @@ QuotaBar pins a compact frosted-glass bar directly above your workspace (includi
 
 During active work, QuotaBar stays collapsed as a single frosted capsule anchored wherever you drag it (position persists across restarts):
 
-- Shows official brand icons alongside **5-hour** and **weekly** remaining percentages with health color dots (emerald `>= 45%`, amber `20–44%`, coral `< 20%`).
+- Shows official brand icons alongside **weekly** remaining percentages by default with health color dots (emerald `>= 45%`, amber `20–44%`, coral `< 20%`).
+- Right-click the bar or click the QuotaBar menu bar icon and select **Show 5h alongside Weekly** to add the 5-hour window in both layouts. Uncheck it for weekly only. This preference persists across launches and leaves task badges unchanged.
 - Stays visible across all macOS Spaces and above full-screen windows, while `.nonactivatingPanel` ensures dragging or clicking controls never interrupts typing in your editor.
 - Click any provider segment (`Codex` or `AGY`) to immediately bring its desktop app (`ChatGPT.app` / `Antigravity.app`) to the front.
 
@@ -50,25 +52,25 @@ During active work, QuotaBar stays collapsed as a single frosted capsule anchore
 QuotaBar checks local data every **1.5 seconds** for Codex, Claude Code, Cursor / Grok Build, DeepSeek Harness (DSH), and Antigravity. A task can appear even when no quota is available. Hover its badge to see details. Lists longer than five tasks scroll inside the popover.
 
 - **Blue pill (`● 1 running`)** shows active tasks.
-- **Green pill (`✓ 1 done`)** includes successful turns for two minutes and unread completions for up to seven days. The popover distinguishes **Completed** from **Unread**. Dismiss and Mark read affect QuotaBar only.
+- **Green pill (`✓ 1 done`)** includes successful turns for two minutes and unread completions for up to seven days. The popover distinguishes **Done** from **Done · Unread**. Dismiss and Mark read affect QuotaBar only.
 - **Codex** monitors interactive sessions and excludes noninteractive `codex exec` jobs, automations and subagents. It reads the latest turn and per-thread read receipt, falling back to the rollout log and Desktop unread JSON on older versions.
 - **Claude Code** checks live session processes and project transcripts in `~/.claude`. Esc interrupts, local slash commands, and `Stop` hook progress do not keep the badge running. It has no native unread indicator here, and covers local Claude Code sessions rather than Claude web chats.
 - **Cursor / Grok Build** reads the latest 64 locally saved composers in the default macOS profile, excluding subagents and stale generating rows when neither editor is running. Because Grok Build shares Cursor's profile on macOS, QuotaBar attributes tasks to whichever editor is active (preserving Grok Build after exit for finished tasks). Remote agents and other profiles are outside this monitor.
 - **DeepSeek Harness (DSH)** reads projection checkpoints in `~/.dsh/storages/session_projcache/sessions/`, excludes inherited and subagent sessions, and checks `session.lock` via read-only `F_GETLK` so crashed or interrupted turns clear immediately.
-- **Antigravity** retains its green unread badge and native annotation sync.
+- **Antigravity** retains its green completion badge and native annotation sync.
 - **Independent floating layer**: Hovering a badge pops a separate `TaskPopoverPanel` adjacent to the badge (below/above in Pill mode, left/right in Card mode) so the main HUD never resizes or jumps around.
 
 ### 3. Expanded Card Mode & Tactile Controls
 
 Click the right-hand `⌄` button to expand into a compact card showing progress bars, exact reset countdowns, and 30-day token or cost summaries:
 
-- Hovering `↻` (Refresh), `⌄ / ⌃` (Expand/Collapse), or `🐾` (Pet toggle) provides immediate visual feedback (glow border, spring scale, directional nudge, pointer cursor) before you even click.
+- Hovering `↻` (Refresh), `⌄ / ⌃` (Expand/Collapse), or the cat button (Pet toggle) provides immediate visual feedback (glow border, spring scale, directional nudge, pointer cursor) before you even click.
 - Clicking `↻` bypasses cache to pull fresh quotas directly from local CLIs/logs and flashes a green checkmark when done.
-- Right-click anywhere on the HUD (or use the small gauge icon in the macOS menu bar) to adjust opacity (`100% / 92% / 78%`), toggle full-screen pinning, hide/show the bar, reset position, or enable Launch at Login.
+- Right-click anywhere on the HUD (or use the QuotaBar icon in the macOS menu bar) to adjust opacity (`100% / 92% / 78%`), toggle full-screen pinning, hide/show the bar, reset position, or enable Launch at Login.
 
 ### 4. Optional Companion Pet (Toggleable)
 
-If you have Codex-compatible 8x9 pet spritesheets installed under `~/.codex/pets/`, QuotaBar loads them read-only (downsampled to Retina resolution for low RAM) and reacts to live state: idle breathing, waving on hover, jumping when clicked or when a task completes, working loop while tasks run, and alert expression if any quota drops below `15%`. Click the paw icon in the card header (or right-click menu) to turn the pet off anytime.
+If you have Codex-compatible 8x9 pet spritesheets installed under `~/.codex/pets/`, QuotaBar loads them read-only (downsampled to Retina resolution for low RAM) and reacts to live state: idle breathing, waving on hover, jumping when clicked or when a task completes, working loop while tasks run, and alert expression if any quota drops below `15%`. The Q logo occupies the leading slot by default. Click the cat button to switch between the logo and your last selected pet. To change pets, open **Pet** in either menu. Choose a pet to enable it or **Default (QuotaBar)** to restore the logo without resizing the bar. Existing pet preferences carry over.
 
 ## Dependencies and Data Sources
 

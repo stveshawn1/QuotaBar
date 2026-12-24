@@ -131,3 +131,12 @@ private struct FallbackMonogramBadge: View {
         .frame(width: size, height: size)
     }
 }
+
+extension Image {
+    @MainActor static var companion: Image {
+        guard let icon = BrandIconCache.shared.icon(for: "companion") else {
+            return Image(systemName: "cat")
+        }
+        return Image(nsImage: icon.image).renderingMode(.template)
+    }
+}
