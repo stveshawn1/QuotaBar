@@ -8,9 +8,9 @@
 
 <p><a href="README.md">English</a> · 简体中文</p>
 
-<a href="https://raw.githubusercontent.com/stveshawn1/QuotaBar/main/docs/media/QuotaBar-zh-CN.mp4"><img src="docs/media/QuotaBar-zh-CN.jpg" width="330" alt="观看 30 秒中文演示，了解如何查看任务、额度和切换应用" /></a>
+https://github.com/user-attachments/assets/699b1d6c-7092-4baf-9ba8-c28d7dae516f
 
-<p><a href="https://raw.githubusercontent.com/stveshawn1/QuotaBar/main/docs/media/QuotaBar-zh-CN.mp4"><strong>▶ 中文演示 · 30 秒</strong></a> · <a href="https://raw.githubusercontent.com/stveshawn1/QuotaBar/main/docs/media/QuotaBar-en.mp4">English video</a></p>
+<p><strong>30 秒中文演示</strong> · <a href="README.md">English demo</a> · <a href="https://raw.githubusercontent.com/stveshawn1/QuotaBar/main/docs/media/QuotaBar-zh-CN.mp4">下载原片</a></p>
 
 </div>
 

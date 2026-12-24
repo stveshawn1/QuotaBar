@@ -22,9 +22,9 @@ Keep OpenAI Codex and Google Antigravity rate limits, running jobs, and unread c
   <a href="#architecture">Architecture</a>
 </p>
 
-<a href="https://raw.githubusercontent.com/stveshawn1/QuotaBar/main/docs/media/QuotaBar-en.mp4"><img src="docs/media/QuotaBar-en.jpg" width="720" alt="Watch QuotaBar show task progress, quotas and app switching in 30 seconds" /></a>
+https://github.com/user-attachments/assets/a2fa3bf7-5852-4ab3-9043-dd01333df3fc
 
-<p><a href="https://raw.githubusercontent.com/stveshawn1/QuotaBar/main/docs/media/QuotaBar-en.mp4"><strong>▶ Watch the 30-second demo</strong></a> · <a href="https://raw.githubusercontent.com/stveshawn1/QuotaBar/main/docs/media/QuotaBar-zh-CN.mp4">中文演示</a></p>
+<p><strong>30-second demo</strong> · <a href="README.zh-CN.md">中文演示</a> · <a href="https://raw.githubusercontent.com/stveshawn1/QuotaBar/main/docs/media/QuotaBar-en.mp4">Download MP4</a></p>
 
 <sub>Demo data and simulated app switches. Claude quotas use the optional CodexBar snapshot.</sub>
 
