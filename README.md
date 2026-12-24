@@ -6,7 +6,7 @@
 <p>English · <a href="README.zh-CN.md">简体中文</a></p>
 
 <p><strong>Always-on-top macOS floating HUD for AI coding quotas and live task status.</strong><br />
-Keep OpenAI Codex and Google Antigravity rate limits, running jobs, and unread completions visible above every window without stealing focus.</p>
+Keep Codex, Antigravity, Claude Code, Cursor / Grok Build, and DeepSeek Harness tasks and rate limits visible above every window without stealing focus.</p>
 
 <p>
   <a href="https://github.com/stveshawn1/QuotaBar/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/stveshawn1/QuotaBar/ci.yml?style=flat-square&label=CI" alt="CI" /></a>
@@ -53,7 +53,7 @@ During active work, QuotaBar stays collapsed as a single frosted capsule anchore
 - Shows official brand icons alongside **weekly** remaining percentages by default with health color dots (emerald `>= 45%`, amber `20–44%`, coral `< 20%`).
 - Right-click the bar or click the QuotaBar menu bar icon and select **Show 5h alongside Weekly** to add the 5-hour window in both layouts. Uncheck it for weekly only. This preference persists across launches and leaves task badges unchanged.
 - Stays visible across all macOS Spaces and above full-screen windows, while `.nonactivatingPanel` ensures dragging or clicking controls never interrupts typing in your editor.
-- Click any provider segment (`Codex` or `AGY`) to immediately bring its desktop app (`ChatGPT.app` / `Antigravity.app`) to the front.
+- Click any provider segment (e.g. `Codex`, `AGY`, `Claude`, `Cursor`, `Grok`, `DeepSeek`) to immediately bring its registered desktop app to the front.
 
 ### 2. Live Running & Native Unread Task Overlay
 
@@ -153,7 +153,7 @@ Read AGENTS.md in this repository, run ./scripts/test.sh, then build and install
 </picture>
 </div>
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for adapter protocols, two-layer `NSPanel` window management, and how to add a new provider in one file.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the pluggable `TaskDataSource` / `QuotaDataSource` protocols, two-layer `NSPanel` window management, and how to add a new agent harness adapter.
 
 ## License & Attributions
 

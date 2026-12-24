@@ -115,22 +115,36 @@ struct QuotaBarTestRunner {
         let now = Date()
         let window = QuotaWindow(id: "5h", label: "5h", fullTitle: "Session", percentLeft: 54,
                                  windowMinutes: 300, resetsAt: nil, resetFallbackText: nil)
-        func row(_ id: String, _ kind: QuotaSourceKind) -> ProviderQuota {
+        func row(_ id: String, _ kind: QuotaSourceKind, updatedAt: Date = now, cost: UsageCostSummary? = nil) -> ProviderQuota {
             ProviderQuota(id: id, displayName: id, shortName: id, accentHex: 0, shortWindow: window,
-                          longWindow: nil, costSummary: nil, updatedAt: now, sourceKind: kind, taskBadge: nil)
+                          longWindow: nil, costSummary: cost, updatedAt: updatedAt, sourceKind: kind, taskBadge: nil)
         }
+        let shortcutKey = QuotaSnapshots.SourceKey(id: "CodexBar Shortcut", kind: .codexBarShortcut)
+        let codexKey = QuotaSnapshots.SourceKey(id: "Direct Codex Local Logs", kind: .direct)
+        let agyKey = QuotaSnapshots.SourceKey(id: "Direct Antigravity CLI", kind: .direct)
+        let customKey = QuotaSnapshots.SourceKey(id: "Direct Claude Custom", kind: .direct)
+
         var snapshots = QuotaSnapshots()
-        snapshots.update(.shortcut, rows: [row("codex", .codexBarShortcut), row("antigravity", .codexBarShortcut)], now: now)
+        let shortcutCost = UsageCostSummary(todayCostUSD: 4.5, last30DaysCostUSD: 82.0, last30DaysTokens: nil)
+        snapshots.update(shortcutKey, rows: [
+            row("codex", .codexBarShortcut, cost: shortcutCost),
+            row("antigravity", .codexBarShortcut)
+        ], now: now)
         expect(snapshots.merged(includeShortcut: true).count == 2, "Snapshot displays both quotas before direct CLI finishes")
-        snapshots.update(.codex, rows: [row("codex", .direct)], now: now)
+        snapshots.update(codexKey, rows: [row("codex", .direct)], now: now)
         let early = snapshots.merged(includeShortcut: true)
         expect(early["codex"]?.sourceKind == .direct && early["antigravity"]?.shortWindow == window,
                "Direct Codex result preserves the other provider")
+        expect(early["codex"]?.costSummary == shortcutCost,
+               "Direct quota retains optional shortcut USD cost enrichment")
         expect(snapshots.merged(includeShortcut: false)["antigravity"] == nil, "Disabling shortcut hides its cached data")
-        snapshots.update(.antigravity, rows: [row("antigravity", .direct)], now: now)
-        snapshots.update(.codex, rows: [], now: now.addingTimeInterval(5))
-        expect(snapshots.merged(includeShortcut: false).count == 2, "A transient empty read keeps the last valid quota")
-        snapshots.update(.codex, rows: [], now: now.addingTimeInterval(61))
+        snapshots.update(agyKey, rows: [row("antigravity", .direct)], now: now)
+        snapshots.update(customKey, rows: [row("claude", .direct)], now: now)
+        expect(snapshots.merged(includeShortcut: false)["claude"]?.sourceKind == .direct,
+               "Pluggable direct quota sources work without modifying QuotaSnapshots")
+        snapshots.update(codexKey, rows: [], now: now.addingTimeInterval(5))
+        expect(snapshots.merged(includeShortcut: false).count == 3, "A transient empty read keeps the last valid quota")
+        snapshots.update(codexKey, rows: [], now: now.addingTimeInterval(61))
         expect(snapshots.merged(includeShortcut: false)["codex"] == nil, "Repeated empty reads expire cached results")
     }
 

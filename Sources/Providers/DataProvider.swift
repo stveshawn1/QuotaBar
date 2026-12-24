@@ -7,6 +7,11 @@ protocol QuotaDataSource: Sendable {
     var name: String { get }
     var kind: QuotaSourceKind { get }
     func fetchQuotas() -> [ProviderQuota]
+    func invalidateCache()
+}
+
+extension QuotaDataSource {
+    func invalidateCache() {}
 }
 
 /// Protocol for pluggable live task / session monitors.

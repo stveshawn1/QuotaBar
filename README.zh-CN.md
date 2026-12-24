@@ -19,7 +19,7 @@ https://github.com/user-attachments/assets/699b1d6c-7092-4baf-9ba8-c28d7dae516f
 ## 怎么用
 
 - **看进度**　蓝色数字表示运行中的任务，绿色对勾表示已完成。鼠标悬停在数字上就能看到任务名。详情里的 Unread 表示结果还没读。
-- **审查结果**　点击 Codex 或 AGY 名称，回到对应的桌面应用。切换应用后可自行选择会话。
+- **审查结果**　点击 Codex、AGY、Claude、Cursor、Grok、DeepSeek 等应用名，直接切回对应的桌面应用。切换应用后可自行选择会话。
 - **查额度**　默认显示每周剩余额度。右键勾选 **Show 5h alongside Weekly** 可加上 5 小时额度。点击右侧下箭头展开重置时间和用量。
 - **换宠物**　在 **Pet** 菜单选择已安装的宠物，或选 **Default (QuotaBar)** 恢复 Q。卡片上的猫脸按钮可在上次选中的宠物和 Q 之间一键切换。
 

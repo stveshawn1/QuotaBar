@@ -1,6 +1,6 @@
 # QuotaBar
 
-> Always-on-top native macOS floating HUD for monitoring AI coding quotas (Codex, Antigravity, and optional CodexBar providers) and live task states (running / completed unread).
+> Always-on-top native macOS floating HUD for monitoring multi-harness AI coding task states (Codex, Antigravity, Claude Code, Cursor / Grok Build, DeepSeek Harness) and rate-limit quotas (direct Codex & Antigravity plus optional CodexBar providers).
 
 ## Core Docs
 - [README.md](README.md): Product overview, quick start, experience, and dependency guide

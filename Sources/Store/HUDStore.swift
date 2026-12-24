@@ -88,9 +88,11 @@ final class HUDStore: ObservableObject {
     var onAppearanceChanged: (() -> Void)?
     var onPopoverStateChanged: ((String?) -> Void)?
 
-    // Standalone Direct Quota Providers
-    private let directCodexQuota = DirectCodexQuotaProvider()
-    private let directAgyQuota = DirectAntigravityQuotaProvider()
+    // Standalone Direct Quota Providers (pluggable; parallel independent publish)
+    private let directQuotaSources: [QuotaDataSource] = [
+        DirectCodexQuotaProvider(),
+        DirectAntigravityQuotaProvider()
+    ]
     // Optional CodexBar Shortcut Provider
     private let codexBarShortcut = CodexBarSnapshotProvider()
     // Standalone Direct Task Monitors (reads native read/unread states every 1.5s)
@@ -112,7 +114,7 @@ final class HUDStore: ObservableObject {
     private var countdownTimer: Timer?
     private var celebrateResetWork: DispatchWorkItem?
     private var quotaSnapshots = QuotaSnapshots()
-    private var fetchingSources: Set<QuotaSnapshots.Source> = []
+    private var fetchingSources: Set<QuotaSnapshots.SourceKey> = []
     private var isFetchingTasks = false
     private var lastCursorFamilyEditor: DirectCursorTaskProvider.Editor = .cursor
 
@@ -362,7 +364,9 @@ final class HUDStore: ObservableObject {
         guard !isManualRefreshing else { return }
         isManualRefreshing = true
         justRefreshed = false
-        directAgyQuota.invalidateCache()
+        for source in directQuotaSources {
+            source.invalidateCache()
+        }
 
         refreshTasksAsync()
         refreshQuotasAsync() { [weak self] in
@@ -443,21 +447,21 @@ final class HUDStore: ObservableObject {
     }
 
     private func refreshQuotasAsync(completion: (() -> Void)? = nil) {
-        var sources: [(QuotaSnapshots.Source, QuotaDataSource)] = [
-            (.codex, directCodexQuota), (.antigravity, directAgyQuota)
-        ]
-        if useCodexBarShortcut { sources.append((.shortcut, codexBarShortcut)) }
+        var sources: [QuotaDataSource] = directQuotaSources
+        if useCodexBarShortcut { sources.append(codexBarShortcut) }
 
         let group = DispatchGroup()
-        for (source, provider) in sources where fetchingSources.insert(source).inserted {
+        for provider in sources {
+            let key = QuotaSnapshots.SourceKey(id: provider.name, kind: provider.kind)
+            guard fetchingSources.insert(key).inserted else { continue }
             group.enter()
             DispatchQueue.global(qos: .utility).async { [weak self] in
                 let rows = provider.fetchQuotas()
                 DispatchQueue.main.async {
                     defer { group.leave() }
                     guard let self else { return }
-                    self.fetchingSources.remove(source)
-                    self.quotaSnapshots.update(source, rows: rows)
+                    self.fetchingSources.remove(key)
+                    self.quotaSnapshots.update(key, rows: rows)
                     self.applyQuotaSnapshots()
                 }
             }
