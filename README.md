@@ -3,6 +3,8 @@
 <img src="docs/assets/QuotaBar.png" width="104" alt="QuotaBar icon" />
 <h1>QuotaBar</h1>
 
+<p>English · <a href="README.zh-CN.md">简体中文</a></p>
+
 <p><strong>Always-on-top macOS floating HUD for AI coding quotas and live task status.</strong><br />
 Keep OpenAI Codex and Google Antigravity rate limits, running jobs, and unread completions visible above every window without stealing focus.</p>
 
@@ -20,15 +22,21 @@ Keep OpenAI Codex and Google Antigravity rate limits, running jobs, and unread c
   <a href="#architecture">Architecture</a>
 </p>
 
-<br />
+<a href="https://raw.githubusercontent.com/stveshawn1/QuotaBar/main/docs/media/QuotaBar-en.mp4"><img src="docs/media/QuotaBar-en.jpg" width="720" alt="Watch QuotaBar show task progress, quotas and app switching in 30 seconds" /></a>
+
+<p><a href="https://raw.githubusercontent.com/stveshawn1/QuotaBar/main/docs/media/QuotaBar-en.mp4"><strong>▶ Watch the 30-second demo</strong></a> · <a href="https://raw.githubusercontent.com/stveshawn1/QuotaBar/main/docs/media/QuotaBar-zh-CN.mp4">中文演示</a></p>
+
+<sub>Demo data and simulated app switches. Claude quotas use the optional CodexBar snapshot.</sub>
+
+</div>
+
+## Screenshots
 
 <img src="docs/assets/screenshot-pill.png" alt="QuotaBar Floating Pill Mode with Hover Task Overlay" width="840" />
 
 <br /><br />
 
 <img src="docs/assets/screenshot-card-popover.png" alt="QuotaBar Expanded Card Mode with Adjacent Task Overlay" width="840" />
-
-</div>
 
 ## Why QuotaBar
 
